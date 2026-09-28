@@ -45,10 +45,10 @@ template <> void Mesh<SkinnedVert>::setupMesh()
     // weights
     glEnableVertexAttribArray(7);
     glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, sizeof(SkinnedVert), (void *)offsetof(SkinnedVert, m_Weights));
-	glCheckError();
+    glCheckError();
 
     glBindVertexArray(0);
-	glCheckError();
+    glCheckError();
 }
 
 template <> void Mesh<SkeletalVert>::setupMesh()
@@ -68,7 +68,7 @@ template <> void Mesh<SkeletalVert>::setupMesh()
 
     // vertex Positions
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(SkeletalVert), (void *)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(SkeletalVert), (void *)offsetof(SkeletalVert, Position));
     // vertex normals
     glEnableVertexAttribArray(1);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(SkeletalVert), (void *)offsetof(SkeletalVert, Normal));
@@ -86,5 +86,5 @@ template <> void Mesh<SkeletalVert>::setupMesh()
     glVertexAttribIPointer(5, 4, GL_INT, sizeof(SkeletalVert), (void *)offsetof(SkeletalVert, Color));
 
     glBindVertexArray(0);
-	glCheckError();
+    glCheckError();
 }

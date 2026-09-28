@@ -38,8 +38,8 @@ int main()
     glCheckError();
 
     Renderable<SkinnedModel> freecamera;
-    GameState.currentSubject = &GameState.scene.skinnedEntities["player"];
-    GameState.currentCamera = &GameState.scene.skinnedEntities["player"].camera;
+    GameState.currentSubject = &freecamera;
+    GameState.currentCamera = &freecamera.camera;
     GameState.renderer.projection = GameState.GetProjectionMatrice();
     glm::mat4 view = GameState.currentCamera->GetViewMatrix();
 
@@ -50,14 +50,19 @@ int main()
         shader.setUniform("light.diffuse", glm::vec3(1.0f));
         shader.setUniform("light.ambient", glm::vec3(1.0f));
         shader.setUniform("light.specular", glm::vec3(1.0f));
-        shader.setUniform("viewPos", glm::vec3(0.0f, 180.0f, 0.0f));
-		glCheckError();
+        shader.setUniform("viewPos", GameState.currentCamera->pos);
+        glCheckError();
     }
 
-
-	GameState.animator.PlayAnimation(&GameState.resources.skinnedModels["girl"].animations["idle"]);
+    GameState.animator.PlayAnimation(&GameState.resources.skinnedModels["girl"].animations["idle"]);
     while (!glfwWindowShouldClose(window))
     {
+        for (auto &[name, shader] : GameState.resources.shaders)
+        {
+            shader.use();
+            shader.setUniform("viewPos", GameState.currentCamera->pos);
+            glCheckError();
+        }
 
         float currentFrame = static_cast<float>(glfwGetTime());
         deltaTime = currentFrame - lastFrame;
@@ -73,14 +78,9 @@ int main()
         glLineWidth(10.0f);
         // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
-		glDisable(GL_CULL_FACE);
-        glDepthFunc(GL_LEQUAL);
         glDepthMask(GL_FALSE);
         GameState.renderer.Draw(GameState.scene.skeletalEntities["skybox"]);
         glDepthMask(GL_TRUE);
-        glDepthFunc(GL_LESS);
-		glEnable(GL_CULL_FACE);
-
 
         GameState.renderer.Draw(GameState.scene.skeletalEntities["light"]);
 
@@ -89,7 +89,6 @@ int main()
         GameState.renderer.Draw(GameState.scene.skeletalEntities["quad"]);
 
         GameState.renderer.Draw(GameState.scene.skinnedEntities["player"]);
-
 
         glfwSwapBuffers(window);
         glfwPollEvents();

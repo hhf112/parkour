@@ -20,12 +20,12 @@ struct RenderOpts
 
 struct SkeletalVert
 {
-    glm::vec4 Color{glm::vec4(1.0f)};
     glm::vec3 Position;
     glm::vec3 Normal{glm::vec3(0.0f)};
+    glm::vec2 TexCoords{glm::vec2{0.0f}};
     glm::vec3 Tangent;
     glm::vec3 Bitangent;
-    glm::vec2 TexCoords{glm::vec2{0.0f}};
+    glm::vec4 Color{glm::vec4(1.0f)};
 };
 
 #define MAX_BONE_INFLUENCE 4
@@ -67,7 +67,7 @@ struct Material
     Texture* normalMap;
     Texture* cubeMap;
     float diffuse = 0.5f;
-    float spec = 1.5f;
+    float spec = 32;
 };
 
 struct BoneInfo

@@ -41,7 +41,7 @@ std::shared_ptr<Material> ModelLoader::loadMaterials(aiMesh *mesh, const aiScene
     Texture *normalMap = loadMaterialTextures(scene, material, aiTextureType_NORMALS, TextureType::NORMAL);
     Texture *heightMap = loadMaterialTextures(scene, material, aiTextureType_HEIGHT, TextureType::HEIGHT);
     m_resources->materials.emplace_back(
-        std::make_shared<Material>(diffuseMap, specularMap, normalMap, nullptr, 0.3f, 0.3f));
+        std::make_shared<Material>(diffuseMap, specularMap, normalMap, nullptr, 0.5f, 32.0f));
 
     glCheckError();
     return m_resources->materials[m_resources->materials.size() - 1];

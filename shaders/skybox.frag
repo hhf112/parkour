@@ -5,8 +5,6 @@ in vec3 TexCoords;
 
 struct Material {
 	samplerCube cubeMap;
-	float diffuse;
-	float shine;
 };
 
 uniform Material material;
@@ -14,4 +12,5 @@ uniform Material material;
 void main()
 {    
 	FragColor = texture(material.cubeMap, TexCoords);
+	// FragColor = vec4(3.0);
 }

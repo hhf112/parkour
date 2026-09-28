@@ -80,6 +80,7 @@ template <typename VertType> class Mesh
                     }
                 }
             }
+            shader.setUniform("material.shine", material->spec);
             glCheckError();
         }
         glActiveTexture(GL_TEXTURE0);
