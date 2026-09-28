@@ -1,11 +1,13 @@
-#include <parkour/Global.hpp>
+#include "parkour/camera.hpp"
+#include <parkour/game_state.hpp>
+#include "GLFW/glfw3.h"
 
-GLFWwindow *initGFLFWAndGLAD(float SCR_WIDTH, float SCR_HEIGHT,
+GLFWwindow *initGFLFWAndGLAD(
+    float SCR_WIDTH, float SCR_HEIGHT,
 
-                             void (*framebuffer_size_callback)(GLFWwindow *window, int width,
-                                                               int height),
-                             void (*mouse_callback)(GLFWwindow *window, double xposIn,
-                                                    double yposIn))
+    void (*framebuffer_size_callback)(GLFWwindow *window, int width, int height),
+    void (*mouse_callback)(GLFWwindow *window, double xposIn, double yposIn),
+    void (*scroll_callback)(GLFWwindow *window, double xoffset, double yoffset))
 {
 
     glfwInit();
@@ -27,6 +29,7 @@ GLFWwindow *initGFLFWAndGLAD(float SCR_WIDTH, float SCR_HEIGHT,
     glfwMakeContextCurrent(window);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
     glfwSetCursorPosCallback(window, mouse_callback);
+    glfwSetScrollCallback(window, scroll_callback);
 
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
@@ -45,7 +48,7 @@ void key_callback(GLFWwindow *window, int key, int scancode, int action, int mod
 
 {
 
-    Global *state = (Global *)glfwGetWindowUserPointer(window);
+    GameState *state = (GameState *)glfwGetWindowUserPointer(window);
     if (action == GLFW_PRESS)
     {
         state->keys[key].isPressed = true;
@@ -65,7 +68,7 @@ void processInput(GLFWwindow *window, float deltaTime)
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
         glfwSetWindowShouldClose(window, true);
 
-    Global *state = (Global *)glfwGetWindowUserPointer(window);
+    GameState *state = (GameState *)glfwGetWindowUserPointer(window);
     auto player = state->currentSubject;
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
         player->ProcessKeyboard(FORWARD, deltaTime);
@@ -87,7 +90,7 @@ void mouse_callback(GLFWwindow *window, double xposIn, double yposIn)
     static float lastX, lastY;
     static bool firstMouse = true;
 
-    Global *state = (Global *)glfwGetWindowUserPointer(window);
+    GameState *state = (GameState *)glfwGetWindowUserPointer(window);
     float xpos = static_cast<float>(xposIn);
     float ypos = static_cast<float>(yposIn);
 
@@ -106,4 +109,10 @@ void mouse_callback(GLFWwindow *window, double xposIn, double yposIn)
 
     if (state->currentSubject != nullptr)
         state->currentSubject->ProcessMouseMovement(xoffset, yoffset, true);
+}
+
+void scroll_callback(GLFWwindow *window, double xoffset, double yoffset)
+{
+	auto *state = (GameState*)glfwGetWindowUserPointer(window);
+    state->currentCamera->ProcessMouseScroll(static_cast<float>(yoffset));
 }

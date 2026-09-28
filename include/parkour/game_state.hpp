@@ -1,8 +1,10 @@
 #pragma once
-#include "parkour/Renderable.hpp"
+#include "parkour/animator.hpp"
+#include "parkour/renderable.hpp"
+#include "parkour/scene_manager.hpp"
 #include "parkour/const.hpp"
-#include <parkour/Renderer.hpp>
-#include <parkour/ResourceManager.hpp>
+#include <parkour/renderer.hpp>
+#include <parkour/resources.hpp>
 
 #include <GLFW/glfw3.h>
 #include <glad/glad.h>
@@ -13,14 +15,16 @@ struct KeyState
     bool wasPressed = false;
 };
 
-class Global
+class GameState
 {
   public:
-    Renderable *currentSubject = nullptr;
+    Renderable<SkinnedModel> *currentSubject = nullptr;
     Camera *currentCamera = nullptr;
 
     Renderer renderer;
-	ResourceManager resources;
+    Resources resources;
+    EntityManager scene;
+	Animator animator;
 
     KeyState keys[GLFW_KEY_LAST + 1] = {false};
 
@@ -37,13 +41,14 @@ class Global
     }
 };
 
-GLFWwindow *initGFLFWAndGLAD(float ScreenWidth, float ScreenHeight,
-                             void (*framebuffer_size_callback)(GLFWwindow *window, int width,
-                                                               int height),
-                             void (*mouse_callback)(GLFWwindow *window, double xposIn,
+GLFWwindow *initGFLFWAndGLAD(
+    float SCR_WIDTH, float SCR_HEIGHT,
 
-                                                    double yposIn));
+    void (*framebuffer_size_callback)(GLFWwindow *window, int width, int height),
+    void (*mouse_callback)(GLFWwindow *window, double xposIn, double yposIn),
+    void (*scroll_callback)(GLFWwindow *window, double xoffset, double yoffset));
 
 void framebuffer_size_callback(GLFWwindow *window, int width, int height);
 void mouse_callback(GLFWwindow *window, double xpos, double ypos);
 void processInput(GLFWwindow *window, float deltaTime);
+void scroll_callback(GLFWwindow *window, double xoffset, double yoffset);

@@ -1,35 +1,42 @@
 #pragma once
 
-#include "glm/ext/matrix_transform.hpp"
+#include "parkour/basic_types.hpp"
 #include "parkour/camera.hpp"
-#include "parkour/mesh.hpp"
 #include "parkour/model.hpp"
+#include "parkour/skinned_model.hpp"
+#include <parkour/const.hpp>
 #include <parkour/hitbox.hpp>
+#include <parkour/util.hpp>
 
 #include <glad/glad.h>
-#include <parkour/const.hpp>
 
-struct RenderOpts
+template <typename ModelType> class Renderable
 {
-    Shader *shader = nullptr;
-    Shader *lineShaer = nullptr;
-    GLenum format = GL_TRIANGLES;
-    bool showBoundaries = false;
-};
 
-class Renderable
-{
+    static_assert(std::is_same_v<ModelType, Model> || std::is_same_v<ModelType, SkinnedModel>,
+                  "Mesh only accepts Model or SkinnedModel types");
+
   public:
+    RenderOpts renderOpts;
     glm::vec3 Position{0.0f};
     glm::vec3 Scale{glm::vec3(1.0f)};
+    float Yaw = 0.0f;
+    float Pitch = 0.0f;
+    float Roll = 0.0f;
+
+    // write player class later
     Camera camera;
-    RenderOpts renderOpts;
-    float movementSpeed = Game::ctrWalkSpeed;
+    float movementSpeed = 2 * Game::ctrWalkSpeed;
     float mouseSensitivity = Game::mouseSens;
 
     // constructor
-    Renderable(Model &asset, glm::vec3 position, glm::vec3 scale, float yaw, float pitch)
-        : Position{position}, mYaw{yaw}, mPitch{pitch}, mModel{asset}, mBounds{asset.getBounds()}
+    Renderable()
+    {
+        camera.updateTarget(Position + glm::vec3(0.0f, Game::PlayerHeight, 0.0f));
+        updateUnitVecsFromCamera();
+    }
+    Renderable( ModelType *asset, RenderOpts opts, const glm::mat4 &prefabTfm = glm::mat4(1.0f))
+        : mModel{asset}, mBounds{asset->getBounds()}, renderOpts{std::move(opts)}, mLocalTfm{prefabTfm}
 
     {
         camera.updateTarget(Position + glm::vec3(0.0f, Game::PlayerHeight, 0.0f));
@@ -61,22 +68,16 @@ class Renderable
 
     void updateUnitVecsFromCamera()
     {
-        const glm::vec3 &front = camera.getFront();
-        const glm::vec3 &right = camera.getRight();
-        // up is always world up (i.e y axis)
-
-        mFront = glm::vec3(front.x, 0.0f, front.z);
-        mRight = glm::vec3(right.x, 0.0f, right.z);
+        mFront = camera.getFront();
+        mRight = camera.getRight();
+        Yaw = -(camera.getYaw() + 90.0f) + 0.0f;
     }
 
-    glm::mat4 getTransform()
+    glm::mat4 getWorldTfm()
     {
-        auto transform = glm::mat4(1.0f);
-        transform = glm::translate(transform, Position);
-        transform = glm::rotate(transform, glm::radians(mYaw), glm::vec3(0.0f, 1.0f, 0.0f));
-        transform = glm::scale(transform, Scale);
+        auto worldTfm = util::getEulerTfm(Position, Scale, glm::vec3(Yaw, Pitch, Roll));
 
-        return transform;
+        return worldTfm * mLocalTfm;
     }
 
     Renderable &translate(const glm::vec3 &vec)
@@ -93,11 +94,7 @@ class Renderable
         return *this;
     }
 
-    const std::vector<Mesh> &getLineMeshes()
-    {
-        return mLineMeshes;
-    }
-    Model &getModel()
+    ModelType *getModel()
     {
         return mModel;
     }
@@ -121,13 +118,18 @@ class Renderable
         return mBounds.getDepth();
     }
 
+    const std::vector<Mesh<SkeletalVert>> &getLineMeshes()
+    {
+        return mLineMeshes;
+    }
+
   private:
-    std::vector<Mesh> mLineMeshes;
-    glm::vec3 mFront;
-    glm::vec3 mUp{0.0f, 1.0f, 0.0f};
-    glm::vec3 mRight;
+    std::vector<Mesh<SkeletalVert>> mLineMeshes;
+     ModelType *mModel = nullptr;
+
     Hitbox mBounds;
-    Model &mModel;
-    float mYaw = 0.0f;
-    float mPitch = 0.0f;
+    glm::mat4 mLocalTfm{glm::mat4(1.0f)};
+    glm::vec3 mFront{0.0, 0.0, -1.0};
+    glm::vec3 mUp{0.0f, 1.0f, 0.0f};
+    glm::vec3 mRight{1.0, 0.0, 0.0};
 };

@@ -1,6 +1,7 @@
 #pragma once
 #include <parkour/shader.hpp>
 #include <parkour/util.hpp>
+#include "parkour/basic_types.hpp"
 
 #include <glad/glad.h> // holds all OpenGL type declarations
 #include <glm/glm.hpp>
@@ -9,85 +10,70 @@
 class Hitbox
 {
 
-    glm::vec3 mMin{std::numeric_limits<float>::max()};
-    glm::vec3 mMax{std::numeric_limits<float>::lowest()};
-    glm::vec3 mCenter;
-    float mWidth;
-    float mHeight;
-    float mDepth;
-
   public:
+    glm::vec3 Min{std::numeric_limits<float>::max()};
+    glm::vec3 Max{std::numeric_limits<float>::lowest()};
+    glm::vec3 Center;
+    float Width;
+    float Height;
+    float Depth;
+
     Hitbox() = default;
     Hitbox(glm::vec3 &min, glm::vec3 &max, const glm::mat4 &transform = glm::mat4(1.0f))
-        : mMin{min}, mMax{max}
+        : Min{min}, Max{max}
     {
-        mHeight = std::abs(mMax.y - mMin.y);
-        mWidth = std::abs(mMax.x - mMin.x);
-        mDepth = std::abs(mMax.z - mMin.z);
-        mCenter = glm::vec3(mMax.x - mWidth / 2, mMax.y - mHeight / 2, mMax.z - mDepth / 2);
+        Height = std::abs(Max.y - Min.y);
+        Width = std::abs(Max.x - Min.x);
+        Depth = std::abs(Max.z - Min.z);
+        Center = glm::vec3(Max.x - Width / 2, Max.y - Height / 2, Max.z - Depth / 2);
     }
 
-    glm::vec3 getMin()
-    {
-        return mMin;
-    }
-
-    glm::vec3 getMax()
-    {
-        return mMax;
-    }
-
-    glm::vec3 getCenter()
-    {
-        return mCenter;
-    }
-
-    std::vector<Vertex> getVertices()
+    std::vector<SkeletalVert> getVertices()
     {
 
-        std::vector<Vertex> vertices;
+        std::vector<SkeletalVert> vertices;
         vertices.reserve(8);
 
         vertices.emplace_back(
-            Vertex(glm::vec4(glm::vec3(mMin.x, mMin.y, mMin.z), 1.0))); // 0: mMin, mMin, mMin
+            SkeletalVert(glm::vec4(glm::vec3(Min.x, Min.y, Min.z), 1.0))); // 0: Min, Min, Min
         vertices.emplace_back(
-            Vertex(glm::vec4(glm::vec3(mMax.x, mMin.y, mMin.z), 1.0))); // 1: mMax, mMin, mMin
+            SkeletalVert(glm::vec4(glm::vec3(Max.x, Min.y, Min.z), 1.0))); // 1: Max, Min, Min
         vertices.emplace_back(
-            Vertex(glm::vec4(glm::vec3(mMax.x, mMax.y, mMin.z), 1.0))); // 2: mMax, mMax, mMin
+            SkeletalVert(glm::vec4(glm::vec3(Max.x, Max.y, Min.z), 1.0))); // 2: Max, Max, Min
         vertices.emplace_back(
-            Vertex(glm::vec4(glm::vec3(mMin.x, mMax.y, mMin.z), 1.0))); // 3: mMin, mMax, mMin
+            SkeletalVert(glm::vec4(glm::vec3(Min.x, Max.y, Min.z), 1.0))); // 3: Min, Max, Min
         vertices.emplace_back(
-            Vertex(glm::vec4(glm::vec3(mMin.x, mMin.y, mMax.z), 1.0))); // 4: mMin, mMin, mMax
+            SkeletalVert(glm::vec4(glm::vec3(Min.x, Min.y, Max.z), 1.0))); // 4: Min, Min, Max
         vertices.emplace_back(
-            Vertex(glm::vec4(glm::vec3(mMax.x, mMin.y, mMax.z), 1.0))); // 5: mMax, mMin, mMax
+            SkeletalVert(glm::vec4(glm::vec3(Max.x, Min.y, Max.z), 1.0))); // 5: Max, Min, Max
         vertices.emplace_back(
-            Vertex(glm::vec4(glm::vec3(mMax.x, mMax.y, mMax.z), 1.0))); // 6: mMax, mMax, mMax
+            SkeletalVert(glm::vec4(glm::vec3(Max.x, Max.y, Max.z), 1.0))); // 6: Max, Max, Max
         vertices.emplace_back(
-            Vertex(glm::vec4(glm::vec3(mMin.x, mMax.y, mMax.z), 1.0))); // 7: mMin, mMax, mMax
+            SkeletalVert(glm::vec4(glm::vec3(Min.x, Max.y, Max.z), 1.0))); // 7: Min, Max, Max
 
         return vertices;
     }
 
     void updateWithTransform(const glm::mat4 &transform)
     {
-        mMin = transform * glm::vec4(mMin, 1.0);
-        mMax = transform * glm::vec4(mMax, 1.0);
-        mHeight = std::abs(mMax.y - mMin.y);
-        mWidth = std::abs(mMax.x - mMin.x);
-        mDepth = std::abs(mMax.z - mMin.z);
+        Min = transform * glm::vec4(Min, 1.0);
+        Max = transform * glm::vec4(Max, 1.0);
+        Height = std::abs(Max.y - Min.y);
+        Width = std::abs(Max.x - Min.x);
+        Depth = std::abs(Max.z - Min.z);
     }
 
     float getHeight() const
     {
-        return mHeight;
+        return Height;
     }
 
     float getWidth() const
     {
-        return mWidth;
+        return Width;
     }
     float getDepth() const
     {
-        return mDepth;
+        return Depth;
     }
 };

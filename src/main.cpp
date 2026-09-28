@@ -1,16 +1,17 @@
 // #define DEBUG
-#include "parkour/const.hpp"
-#include <glad/glad.h>
+#include "parkour/scene_manager.hpp"
 
 #include <GLFW/glfw3.h>
 
-#include <parkour/Global.hpp>
-#include <parkour/Renderable.hpp>
-#include <parkour/Renderer.hpp>
-#include <parkour/ResourceManager.hpp>
-#include <parkour/camera.hpp>
-#include <parkour/model.hpp>
-#include <parkour/shader.hpp>
+#include <glad/glad.h>
+
+#include "parkour/animator.hpp"
+#include "parkour/camera.hpp"
+#include "parkour/game_state.hpp"
+#include "parkour/renderable.hpp"
+#include "parkour/renderer.hpp"
+#include "parkour/resources.hpp"
+#include "parkour/util.hpp"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -21,68 +22,74 @@ float lastFrame = 0.0f;
 
 int main()
 {
-    Global GameState;
-    Renderer &G_Rdr = GameState.renderer;
-    ResourceManager &G_Inv = GameState.resources;
-    Camera *G_Cam = GameState.currentCamera;
-    Renderable *G_Player = GameState.currentSubject;
+    GameState GameState;
+    GameState.scene.mResources = &GameState.resources;
+    GameState.renderer.animator = &GameState.animator;
 
-    GLFWwindow *window = initGFLFWAndGLAD(GameState.ScreenWidth, GameState.ScreenHeight,
-                                          framebuffer_size_callback, mouse_callback);
+    GLFWwindow *window = initGFLFWAndGLAD(GameState.ScreenWidth, GameState.ScreenHeight, framebuffer_size_callback,
+                                          mouse_callback, scroll_callback);
 
     glfwSetWindowUserPointer(window, &GameState);
     glViewport(0, 0, GameState.ScreenWidth, GameState.ScreenHeight);
 
+    GameState.resources.loadFromJSON("./resource.json");
+    glCheckError();
+    GameState.scene.loadEntitiesFromJSON("./entities.json");
+    glCheckError();
+
+    Renderable<SkinnedModel> freecamera;
+    GameState.currentSubject = &GameState.scene.skinnedEntities["player"];
+    GameState.currentCamera = &GameState.scene.skinnedEntities["player"].camera;
+    GameState.renderer.projection = GameState.GetProjectionMatrice();
+    glm::mat4 view = GameState.currentCamera->GetViewMatrix();
+
+    for (auto &[name, shader] : GameState.resources.shaders)
+    {
+        shader.use();
+        shader.setUniform("light.position", glm::vec3(0.0f, 100.0f, 0.0f));
+        shader.setUniform("light.diffuse", glm::vec3(1.0f));
+        shader.setUniform("light.ambient", glm::vec3(1.0f));
+        shader.setUniform("light.specular", glm::vec3(1.0f));
+        shader.setUniform("viewPos", glm::vec3(0.0f, 180.0f, 0.0f));
+		glCheckError();
+    }
 
 
-
-    G_Inv.loadFromJSON("./resource.json");
-	// player
-    Renderable player(G_Inv.models["Player"], glm::vec3(0.0f, 0.0f, 0.0f),
-                      glm::vec3(1.0f, 1.0f, 1.0f), 0.0f, 0.0f);
-    auto playerBoundsMin = player.getBounds().getMin();
-    player.scaleBy(glm::vec3(Game::PlayerHeight / player.getBounds().getHeight()))
-        .translate(glm::vec3(0.0f, player.getHeight() / 2, 0.0f));
-    // floor
-    G_Inv.models["quadModel"] = Model({G_Inv.meshes["quad"]});
-    Renderable quad(G_Inv.models["quadModel"], glm::vec3(0.0f, 0.0f, 0.0f),
-                    glm::vec3(0.0f, 0.0f, 0.0f), 0.0f, 0.0f);
-    quad.scaleBy(glm::vec3(Game::FovHorizontal));
-    // axes
-    G_Inv.models["axesModel"] = Model({G_Inv.meshes["axes"]});
-    Renderable axesR(G_Inv.models["axesModel"], glm::vec3(0.0f, 0.0f, 0.0f),
-                     glm::vec3(0.0f, 0.0f, 0.0f), 0.0f, 0.0f);
-
-
-
-
-    GameState.currentSubject = &player;
-    G_Cam = &player.camera;
-    G_Rdr.projection = GameState.GetProjectionMatrice();
-
+	GameState.animator.PlayAnimation(&GameState.resources.skinnedModels["girl"].animations["idle"]);
     while (!glfwWindowShouldClose(window))
     {
+
         float currentFrame = static_cast<float>(glfwGetTime());
         deltaTime = currentFrame - lastFrame;
         lastFrame = currentFrame;
 
         processInput(window, deltaTime);
+        GameState.animator.UpdateAnimation(deltaTime);
 
-        G_Rdr.view = G_Cam->GetViewMatrix();
+        GameState.renderer.view = GameState.currentCamera->GetViewMatrix();
 
         glClearColor(0.05f, 0.05f, 0.05f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        player.renderOpts.shader = &G_Inv.shaders["MeshDefault"];
-        G_Rdr.Draw(player);
-
-        quad.renderOpts.shader = &G_Inv.shaders["LineShader"];
-        G_Rdr.Draw(quad);
-
-        axesR.renderOpts.shader = &G_Inv.shaders["LineShader"];
-        axesR.renderOpts.format = GL_LINES;
         glLineWidth(10.0f);
-        G_Rdr.Draw(axesR);
+        // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+
+		glDisable(GL_CULL_FACE);
+        glDepthFunc(GL_LEQUAL);
+        glDepthMask(GL_FALSE);
+        GameState.renderer.Draw(GameState.scene.skeletalEntities["skybox"]);
+        glDepthMask(GL_TRUE);
+        glDepthFunc(GL_LESS);
+		glEnable(GL_CULL_FACE);
+
+
+        GameState.renderer.Draw(GameState.scene.skeletalEntities["light"]);
+
+        GameState.renderer.Draw(GameState.scene.skeletalEntities["axes"]);
+
+        GameState.renderer.Draw(GameState.scene.skeletalEntities["quad"]);
+
+        GameState.renderer.Draw(GameState.scene.skinnedEntities["player"]);
+
 
         glfwSwapBuffers(window);
         glfwPollEvents();

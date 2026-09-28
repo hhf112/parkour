@@ -20,73 +20,70 @@ enum CameraMovement
 class Camera
 {
   public:
-    glm::vec3 target;
-    bool targetSet = false;
     struct sphere
     {
         float radius = 0.8 * Game::PlayerHeight;
     };
     sphere tps;
 
-    glm::vec3 Position{0.0f, 0.0f, 0.0f};
-    float MovementSpeed{Game::ctrWalkSpeed};
-    float MouseSensitivity{Game::mouseSens};
+    glm::vec3 pos{1.0f};
+    float speed{Game::ctrWalkSpeed};
+    float sens{Game::mouseSens};
+    float zoom = 0.0f;
 
-    Camera() = default;
-    // constructor with vectors
-    Camera(glm::vec3 position, glm::vec3 worldUp, float yaw, float pitch);
-
-    // returns the view matrix calculated using Euler Angles and the LookAt Matrix
-    glm::mat4 GetViewMatrix()
+    Camera()
     {
-        if (!targetSet)
-            return glm::lookAt(Position, Position + mFront, mUp);
-        else
-            return glm::lookAt(Position, target, mUp);
-
+        updateCameraVectors();
     }
 
-    // processes input received from any keyboard-like input system. Accepts input
-    // parameter in the form of camera defined ENUM (to abstract it from windowing
-    // systems)
-    void ProcessKeyboard(CameraMovement direction, float deltaTime);
+    Camera(glm::vec3 position, glm::vec3 worldUp, float yaw, float pitch);
 
-    // processes input received from a mouse input system. Expects the offset
-    // value in both the x and y direction.
+    glm::mat4 GetViewMatrix()
+    {
+        if (!m_target_set)
+            return glm::lookAt(pos, pos + m_front, m_up);
+        else
+            return glm::lookAt(pos, m_target, m_up);
+    }
+
+    void ProcessKeyboard(CameraMovement direction, float deltaTime);
     void ProcessMouseMovement(float xoffset, float yoffset, GLboolean constrainPitch = true);
+    void ProcessMouseScroll(float yoffset);
 
     void updateCameraVectors();
     void updateTarget(const glm::vec3 &position);
 
     const glm::vec3 &getFront()
     {
-        return mFront;
+        return m_front;
     }
     const glm::vec3 &getUp()
     {
-        return mUp;
+        return m_up;
     }
     const glm::vec3 &getRight()
     {
-        return mRight;
+        return m_right;
     }
 
     float getYaw()
     {
-        return mYaw;
+        return m_yaw;
     }
     float getPitch()
     {
-        return mPitch;
+        return m_pitch;
     }
 
   private:
-    glm::vec3 mFront;
-    glm::vec3 mUp;
-    glm::vec3 mRight;
-    glm::vec3 mWorldUp{0.0f, 1.0f, 0.0f};
-    float mYaw{-90.0f};
-    float mPitch{0.0f};
+    glm::vec3 m_front;
+    glm::vec3 m_up;
+    glm::vec3 m_right;
+    glm::vec3 m_worldup{0.0f, 1.0f, 0.0f};
+    glm::vec3 m_target;
+    bool m_target_set = false;
+    float m_yaw{-90.0f};
+    float m_pitch{0.0f};
 
     // calculates the front vector from the Camera's (updated) Euler Angles
 };

@@ -1,13 +1,14 @@
 #pragma once
-#include "parkour/shader.hpp"
-#include <parkour/Renderable.hpp>
+#include "parkour/animator.hpp"
+#include <parkour/renderable.hpp>
 
 class Renderer
 {
   public:
-    Shader boundary_shader;
+	Animator* animator = nullptr;
 	glm::mat4 view;
 	glm::mat4 projection;
 
-    void Draw(Renderable &Renderable);
+    void Draw(Renderable<SkinnedModel> &r);
+    void Draw(Renderable<Model> &r);
 };

@@ -1,8 +1,6 @@
 #pragma once
 
-#ifndef MESH_H
-#define MESH_H
-
+#include "parkour/basic_types.hpp"
 #include <parkour/hitbox.hpp>
 #include <parkour/shader.hpp>
 #include <parkour/util.hpp>
@@ -15,33 +13,91 @@
 
 #define MAX_BONE_INFLUENCE 4
 
-class Mesh
+template <typename VertType> class Mesh
 {
+    static_assert(std::is_same_v<VertType, SkeletalVert> || std::is_same_v<VertType, SkinnedVert>,
+                  "Mesh only accepts SkeletalVert or SkinnedVert types");
+
   public:
-    Mesh() = default;
     // mesh Data
-    std::vector<Vertex> vertices;
+    std::vector<VertType> vertices;
     std::vector<unsigned int> indices;
-    std::vector<Texture> textures;
+    std::vector<float> instanceBufferData;
+    glm::vec4 baseColor{glm::vec4(1.0f)};
+    std::shared_ptr<Material> material = nullptr;
     unsigned int VAO;
 
     // constructor
-    Mesh(std::vector<Vertex> _vertices, std::vector<unsigned int> _indices,
-         std::vector<Texture> _textures = std::vector<Texture>());
+    Mesh() = default;
+    Mesh(std::vector<VertType> _vertices, std::vector<unsigned int> _indices, std::shared_ptr<Material> _material,
+         glm::vec4 baseColor_ = glm::vec4(1.0f))
+        : vertices{std::move(_vertices)}, indices{std::move(_indices)}, material{_material}, baseColor{baseColor_}
+    {
+        if (!indices.size())
+        {
+            indices.resize(vertices.size());
+            for (int i = 0; i < indices.size(); i++)
+                indices[i] = i;
+        }
+
+        setupMesh();
+    }
 
     // render the mesh
-    void Draw(Shader &shader, GLenum format = GL_TRIANGLES) const;
+    void Draw(Shader &shader, GLenum format = GL_TRIANGLES) const
+    {
+        shader.use();
+        if (material)
+        {
+            Texture **textures = reinterpret_cast<Texture **>(material.get());
+
+            for (int idx = 0; idx < 4; idx++)
+            {
+                glActiveTexture(GL_TEXTURE0 + idx);
+                glCheckError();
+
+                auto texture = textures[idx];
+                if (texture != nullptr)
+                {
+                    TextureType type = texture->type;
+                    std::string name = util::TexTypeToStr(type);
+                    shader.setUniform("material." + name, idx);
+
+                    switch (type)
+                    {
+                    case TextureType::CUBEMAP:
+                        glBindTexture(GL_TEXTURE_CUBE_MAP, texture->id);
+                        glCheckError();
+                        break;
+                    case TextureType::DIFFUSE:
+                    case TextureType::SPECULAR:
+                    case TextureType::NORMAL:
+                        glBindTexture(GL_TEXTURE_2D, texture->id);
+                        glCheckError();
+                        break;
+                    default:
+                        break;
+                    }
+                }
+            }
+            glCheckError();
+        }
+        glActiveTexture(GL_TEXTURE0);
+
+        // draw mesh
+        glBindVertexArray(VAO);
+        glDrawElements(format, indices.size(), GL_UNSIGNED_INT, 0);
+
+        glBindVertexArray(0);
+        glActiveTexture(GL_TEXTURE0);
+
+        glCheckError();
+    }
 
   private:
     // render data
-    unsigned int VBO, EBO;
+    unsigned int VBO, EBO, instanceBuffer;
 
     // initializes all the buffer objects/arrays
     void setupMesh();
 };
-
-namespace HitboxMeshConstructor
-{
-Mesh createMeshFromHitbox(Hitbox &hitbox);
-}; // namespace HitboxMeshConstructor
-#endif

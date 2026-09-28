@@ -15,6 +15,7 @@ file(GLOB_RECURSE SOURCES
 add_executable(Parkour
 	${SOURCES}
 )
+
 target_compile_options(Parkour PRIVATE /EHsc)
 
 target_include_directories(Parkour PRIVATE
@@ -23,6 +24,7 @@ target_include_directories(Parkour PRIVATE
 	D:/include/assimp/
 	D:/include/glfw-3.5.1/
 	D:/include/nlohmann/
+	D:/include/stbi/
 	${CMAKE_SOURCE_DIR}/include/
 )
 

@@ -1,11 +1,24 @@
 {
 	"shaders" :  [
-		"MeshDefault", "./shaders/vertex.vert", "./shaders/fragment.frag",
-		"LineShader", "./shaders/hitbox.vert" ,"./shaders/hitbox.frag"
+		"default", "./shaders/default.vert", "./shaders/normal.frag",
+		"solid", "./shaders/solid.vert" ,"./shaders/normal.frag",
+		"skybox", "./shaders/skybox.vert","./shaders/skybox.frag",
+		"lighting", "./shaders/lighting.vert", "./shaders/normal_map.frag",
+		"lightbox", "./shaders/lightbox.vert", "./shaders/lightbox.frag",
+		"bone", "./shaders/bone.vert", "./shaders/normal_map.frag"
 	],
-	"models" : [
-		"Player", "C:/Users/ASUS/OneDrive/Desktop/parkour/models/hu_tao_3d_model/scene.gltf"
-	],
+	"models" : {
+		"girl" : {
+			"type": "skinned",
+			"path": "C:/Users/ASUS/OneDrive/Desktop/parkour/models/jett__valorant/animations/Running.fbx",
+			"animations": {
+				"idle": "C:/Users/ASUS/OneDrive/Desktop/parkour/models/jett__valorant/animations/Bashful.fbx",
+				"running": "C:/Users/ASUS/OneDrive/Desktop/parkour/models/jett__valorant/animations/Running.fbx",
+				"jumping": "./models/jett__valorant/animations/Jumping.fbx"
+			}
+
+		}
+	},
 	"meshes": {
 		"quad": {
 			"vertices": {
@@ -14,9 +27,27 @@
 					1.0, 0.0, -1.0,
 					1.0, 0.0, 1.0,
 					-1.0, 0.0, 1.0
+				],
+
+				"texcoords" : [
+					0.0, 4.0,
+					4.0, 4.0,
+					4.0, 0.0,
+					0.0, 0.0
+				],
+				"normals": [
+					0.0, 1.0, 0.0,
+					0.0, 1.0, 0.0,
+					0.0, 1.0, 0.0,
+					0.0, 1.0, 0.0
 				]
 			},
-			"indices": [0, 1, 2, 0, 3, 2]
+			"indices": [0, 1, 2, 0, 3, 2],
+
+			"materials": {
+				"diffuseMap": "C:/Users/ASUS/OneDrive/Desktop/parkour/assets/textures/tiles_0059_4k_VwLu5U/tiles_0059_color_4k.jpg"
+			}
+
 		},
 		"axes": {
 			"vertices": {
@@ -27,12 +58,114 @@
 					0.0, 0.0, 0.0
 				],
 				"colors" : [
-					1.0, 0.0, 0.0,
-					0.0, 1.0, 0.0,
-					0.0, 0.0, 1.0
+					1.0, 0.0, 0.0, 1.0,
+					0.0, 1.0, 0.0, 1.0,
+					0.0, 0.0, 1.0, 1.0
 				]
 			},
 			"indices": [3, 0, 3, 1, 3, 2]
+		}
+		,
+		"skybox": {
+			"vertices": {
+				"positions": [
+					-1.0,  1.0, -1.0,
+					-1.0, -1.0, -1.0,
+					1.0, -1.0, -1.0,
+					1.0, -1.0, -1.0,
+					1.0,  1.0, -1.0,
+					-1.0,  1.0, -1.0,
+
+					-1.0, -1.0,  1.0,
+					-1.0, -1.0, -1.0,
+					-1.0,  1.0, -1.0,
+					-1.0,  1.0, -1.0,
+					-1.0,  1.0,  1.0,
+					-1.0, -1.0,  1.0,
+
+					1.0, -1.0, -1.0,
+					1.0, -1.0,  1.0,
+					1.0,  1.0,  1.0,
+					1.0,  1.0,  1.0,
+					1.0,  1.0, -1.0,
+					1.0, -1.0, -1.0,
+
+					-1.0, -1.0,  1.0,
+					-1.0,  1.0,  1.0,
+					1.0,  1.0,  1.0,
+					1.0,  1.0,  1.0,
+					1.0, -1.0,  1.0,
+					-1.0, -1.0,  1.0,
+
+					-1.0,  1.0, -1.0,
+					1.0,  1.0, -1.0,
+					1.0,  1.0,  1.0,
+					1.0,  1.0,  1.0,
+					-1.0,  1.0,  1.0,
+					-1.0,  1.0, -1.0,
+
+					-1.0, -1.0, -1.0,
+					-1.0, -1.0,  1.0,
+					1.0, -1.0, -1.0,
+					1.0, -1.0, -1.0,
+					-1.0, -1.0,  1.0,
+					1.0, -1.0,  1.0
+
+				]
+			},
+			"materials": {
+				"cubeMap": "C:/Users/ASUS/OneDrive/Desktop/parkour/models/sbs_-_cloudy_skyboxes_-_cubemap/Cubemap/Cubemap_Sky_12-512x512.png"
+			}
+		},
+		"light" : {
+			"vertices": {
+				"positions": [
+					-1.0,  1.0, -1.0,
+					-1.0, -1.0, -1.0,
+					1.0, -1.0, -1.0,
+					1.0, -1.0, -1.0,
+					1.0,  1.0, -1.0,
+					-1.0,  1.0, -1.0,
+
+					-1.0, -1.0,  1.0,
+					-1.0, -1.0, -1.0,
+					-1.0,  1.0, -1.0,
+					-1.0,  1.0, -1.0,
+					-1.0,  1.0,  1.0,
+					-1.0, -1.0,  1.0,
+
+					1.0, -1.0, -1.0,
+					1.0, -1.0,  1.0,
+					1.0,  1.0,  1.0,
+					1.0,  1.0,  1.0,
+					1.0,  1.0, -1.0,
+					1.0, -1.0, -1.0,
+
+					-1.0, -1.0,  1.0,
+					-1.0,  1.0,  1.0,
+					1.0,  1.0,  1.0,
+					1.0,  1.0,  1.0,
+					1.0, -1.0,  1.0,
+					-1.0, -1.0,  1.0,
+
+					-1.0,  1.0, -1.0,
+					1.0,  1.0, -1.0,
+					1.0,  1.0,  1.0,
+					1.0,  1.0,  1.0,
+					-1.0,  1.0,  1.0,
+					-1.0,  1.0, -1.0,
+
+					-1.0, -1.0, -1.0,
+					-1.0, -1.0,  1.0,
+					1.0, -1.0, -1.0,
+					1.0, -1.0, -1.0,
+					-1.0, -1.0,  1.0,
+					1.0, -1.0,  1.0
+
+
+				]
+			}
+
 		}
 	}
 }

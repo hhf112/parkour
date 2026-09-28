@@ -1,27 +1,48 @@
 #pragma once
 
-#include "parkour/Renderer.hpp"
+#include "parkour/renderer.hpp"
+#include "parkour/util.hpp"
 
-void Renderer::Draw(Renderable &renderable)
+void Renderer::Draw(Renderable<Model> &r)
 {
-    if (renderable.renderOpts.showBoundaries)
+    Shader *shader = r.renderOpts.shader;
+
+    shader->use();
+    shader->setMat4("model", r.getWorldTfm());
+    shader->setMat4("view", view);
+    shader->setMat4("projection", projection);
+
+    for (auto &[field, value] : r.renderOpts.uniforms)
+        shader->setUniform(field, value);
+
+    for (const auto &mesh : r.getModel()->Meshes)
     {
-        Shader &lineShader = *renderable.renderOpts.lineShaer;
-        lineShader.use();
-        lineShader.setMat4("model", renderable.getTransform());
-        lineShader.setMat4("view", view);
-        lineShader.setMat4("projection", projection);
-
-        glPolygonMode(GL_FRONT_AND_BACK, GL_LINES);
-        for (auto &mesh : renderable.getLineMeshes())
-            mesh.Draw(lineShader, GL_LINES);
-        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+        shader->setUniform("material.meshColor", mesh.baseColor);
+        mesh.Draw(*shader, r.renderOpts.format);
+        glCheckError();
     }
+}
 
-    renderable.renderOpts.shader->use();
-    renderable.renderOpts.shader->setMat4("model", renderable.getTransform());
-    renderable.renderOpts.shader->setMat4("view", view);
-    renderable.renderOpts.shader->setMat4("projection", projection);
+void Renderer::Draw(Renderable<SkinnedModel> &r)
+{
+    Shader *shader = r.renderOpts.shader;
 
-    renderable.getModel().Draw(*renderable.renderOpts.shader, renderable.renderOpts.format);
+    shader->use();
+    shader->setMat4("model", r.getWorldTfm());
+    shader->setMat4("view", view);
+    shader->setMat4("projection", projection);
+
+    for (auto &[field, value] : r.renderOpts.uniforms)
+        shader->setUniform(field, value);
+
+    std::vector<glm::mat4> &&transforms = animator->GetFinalBoneMatrices();
+    for (int i = 0; i < transforms.size(); ++i)
+        shader->setMat4("finalBonesMatrices[" + std::to_string(i) + "]", transforms[i]);
+
+    for (const auto &mesh : r.getModel()->Meshes)
+    {
+        shader->setUniform("material.meshColor", mesh.baseColor);
+        mesh.Draw(*shader, r.renderOpts.format);
+        glCheckError();
+    }
 }

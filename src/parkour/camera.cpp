@@ -1,70 +1,76 @@
+#pragma once
+
 #include <parkour/camera.hpp>
 
 Camera::Camera(glm::vec3 position, glm::vec3 worldUp, float yaw, float pitch)
-    : Position{position}, mWorldUp{worldUp}, mYaw{yaw}, mPitch{pitch},
-      mFront(glm::vec3(0.0f, 0.0f, -1.0f))
+    : pos{position}, m_worldup{worldUp}, m_yaw{yaw}, m_pitch{pitch}, m_front(glm::vec3(0.0f, 0.0f, -1.0f))
 {
     updateCameraVectors();
 }
 
 void Camera::ProcessKeyboard(CameraMovement direction, float deltaTime)
 {
-    float velocity = MovementSpeed * deltaTime;
+    float velocity = speed * deltaTime;
     if (direction == FORWARD)
-        Position += mFront * velocity;
+        pos += m_front * velocity;
     if (direction == BACKWARD)
-        Position -= mFront * velocity;
+        pos -= m_front * velocity;
     if (direction == LEFT)
-        Position -= mRight * velocity;
+        pos -= m_right * velocity;
     if (direction == RIGHT)
-        Position += mRight * velocity;
+        pos += m_right * velocity;
     if (direction == UP)
-        Position += glm::vec3(0.0f, 1.0f, 0.0f) * velocity;
+        pos += glm::vec3(0.0f, 1.0f, 0.0f) * velocity;
 }
 
-void Camera::ProcessMouseMovement(float xoffset, float yoffset, GLboolean constrainmPitch)
+void Camera::ProcessMouseMovement(float xoffset, float yoffset, GLboolean constrainm_pitch)
 {
-    xoffset *= MouseSensitivity;
-    yoffset *= MouseSensitivity;
+    xoffset *= sens;
+    yoffset *= sens;
 
-    mYaw += xoffset;
-    mPitch += yoffset;
+    m_yaw += xoffset;
+    m_pitch += yoffset;
 
-    if (constrainmPitch)
+    if (constrainm_pitch)
     {
-        if (mPitch > 89.0f)
-            mPitch = 89.0f;
-        if (mPitch < -89.0f)
-            mPitch = -89.0f;
+        if (m_pitch > 89.0f)
+            m_pitch = 89.0f;
+        if (m_pitch < -89.0f)
+            m_pitch = -89.0f;
     }
+
+    updateCameraVectors();
+}
+
+void Camera::ProcessMouseScroll(float yoffset)
+{
+    zoom -= (float)yoffset * 5.0f;
+    if (zoom > 100.0f)
+        zoom = 100.0f;
 
     updateCameraVectors();
 }
 
 void Camera::updateCameraVectors()
 {
-    // calculate the new mFront vector
     glm::vec3 front;
-    front.x = cos(glm::radians(mYaw)) * cos(glm::radians(mPitch));
-    front.y = sin(glm::radians(mPitch));
-    front.z = sin(glm::radians(mYaw)) * cos(glm::radians(mPitch));
-    mFront = glm::normalize(front);
-    // also re-calculate the mRight and mUp vector
-    mRight =
-        glm::normalize(glm::cross(mFront, mWorldUp)); // normalize the vectors, because their length
-                                                      // gets closer to 0 the more you look up or
-                                                      // down which results in slower movement.
-    mUp = glm::normalize(glm::cross(mRight, mFront));
+    front.x = cos(glm::radians(m_yaw)) * cos(glm::radians(m_pitch));
+    front.y = sin(glm::radians(m_pitch));
+    front.z = sin(glm::radians(m_yaw)) * cos(glm::radians(m_pitch));
+    m_front = glm::normalize(front);
+    m_right = glm::normalize(glm::cross(m_front, m_worldup));
 
-    if (targetSet)
+    m_up = glm::normalize(glm::cross(m_right, m_front));
+
+    if (m_target_set)
     {
-        Position = target - tps.radius * mFront;
+        pos = m_target - (tps.radius + zoom) * m_front;
     }
 }
 
 void Camera::updateTarget(const glm::vec3 &position)
 {
-    target = position;
-    targetSet = true;
+    m_target = position;
+    m_target_set = true;
     updateCameraVectors();
 }

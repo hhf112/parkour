@@ -1,2 +1,2 @@
 #define STB_IMAGE_IMPLEMENTATION
-#include <parkour/stb_image.h>
+#include <stbi/stb_image.h>
