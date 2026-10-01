@@ -3,9 +3,10 @@
 		"default", "./shaders/default.vert", "./shaders/normal.frag",
 		"solid", "./shaders/solid.vert" ,"./shaders/normal.frag",
 		"skybox", "./shaders/skybox.vert","./shaders/skybox.frag",
-		"lighting", "./shaders/lighting.vert", "./shaders/normal_map.frag",
 		"lightbox", "./shaders/lightbox.vert", "./shaders/lightbox.frag",
-		"bone", "./shaders/bone.vert", "./shaders/normal_map.frag"
+		"bone", "./shaders/bone.vert", "./shaders/normal_map.frag",
+		"line", "./shaders/line.vert", "./shaders/line.frag"
+		
 	],
 	"models" : {
 		"girl" : {

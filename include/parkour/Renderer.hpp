@@ -9,6 +9,6 @@ class Renderer
 	glm::mat4 view;
 	glm::mat4 projection;
 
-    void Draw(Renderable<SkinnedModel> &r);
-    void Draw(Renderable<Model> &r);
+    void Draw(Renderable<RiggedModel> &r);
+    void Draw(Renderable<StaticModel> &r);
 };

@@ -23,7 +23,8 @@ std::shared_ptr<Material> ModelLoader::loadMaterials(aiMesh *mesh, const aiScene
     baseColor_ = glm::vec4{baseColor.r, baseColor.g, baseColor.b, baseColor.a};
 
     std::vector<Texture *> textures;
-    Texture *diffuseMap = loadMaterialTextures(scene, material, aiTextureType_DIFFUSE, TextureType::DIFFUSE);
+    Texture *diffuseMap =
+        loadMaterialTextures(scene, material, aiTextureType_DIFFUSE, Texture::Type::DIFFUSE);
     if (!diffuseMap)
     {
         GLuint tex;
@@ -37,18 +38,20 @@ std::shared_ptr<Material> ModelLoader::loadMaterials(aiMesh *mesh, const aiScene
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     }
 
-    Texture *specularMap = loadMaterialTextures(scene, material, aiTextureType_SPECULAR, TextureType::SPECULAR);
-    Texture *normalMap = loadMaterialTextures(scene, material, aiTextureType_NORMALS, TextureType::NORMAL);
-    Texture *heightMap = loadMaterialTextures(scene, material, aiTextureType_HEIGHT, TextureType::HEIGHT);
-    m_resources->materials.emplace_back(
-        std::make_shared<Material>(diffuseMap, specularMap, normalMap, nullptr, 0.5f, 32.0f));
+    Texture *specularMap =
+        loadMaterialTextures(scene, material, aiTextureType_SPECULAR, Texture::Type::SPECULAR);
+    Texture *normalMap =
+        loadMaterialTextures(scene, material, aiTextureType_NORMALS, Texture::Type::NORMAL);
+    Texture *heightMap =
+        loadMaterialTextures(scene, material, aiTextureType_HEIGHT, Texture::Type::HEIGHT);
+    m_resources->materials.emplace_back(std::make_shared<Material>(diffuseMap, specularMap, normalMap, nullptr));
 
     glCheckError();
     return m_resources->materials[m_resources->materials.size() - 1];
 }
 
 Texture *ModelLoader::loadMaterialTextures(const aiScene *scene, aiMaterial *mat, aiTextureType type,
-                                           TextureType typeName)
+                                           Texture::Type typeName)
 {
     Texture *texture = nullptr;
     if (mat->GetTextureCount(type) == 0)
@@ -166,7 +169,7 @@ unsigned int ModelLoader::textureFromFile(const std::string &path, bool gamma)
     else
     {
         std::cerr << stbi_failure_reason() << '\n';
-        std::cout << "ERROR: Texture failed to load at path: " << path << std::endl;
+        std::cout << "ERROR:Texture failed to load at path: " << path << std::endl;
     }
 
     glCheckError();

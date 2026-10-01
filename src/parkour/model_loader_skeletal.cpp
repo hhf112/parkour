@@ -3,12 +3,12 @@
 
 #include "parkour/assimp2glm.hpp"
 #include "parkour/basic_types.hpp"
-#include "parkour/model.hpp"
+#include "parkour/render/static_model.hpp"
 #include "parkour/model_loader.hpp"
 
 #include <iostream>
 
-Model &ModelLoader::loadSkeletalModel(std::string const &path, const std::string &name)
+StaticModel &ModelLoader::loadStaticModel(std::string const &path, const std::string &name)
 {
     curDir = path.substr(0, path.find_last_of('/')) + '/';
     Assimp::Importer importer;
@@ -22,36 +22,36 @@ Model &ModelLoader::loadSkeletalModel(std::string const &path, const std::string
         return m_resources->models[name];
     }
 
-    std::vector<Mesh<SkeletalVert> *> meshes;
-    processSkeletalNode(scene->mRootNode, scene, glm::mat4(1.0), m_resources->models[name]);
+    std::vector<Mesh<StaticVertex> *> meshes;
+    processStaticNode(scene->mRootNode, scene, glm::mat4(1.0), m_resources->models[name]);
 
     curDir = "";
     m_resources->models[name].name = name;
     return m_resources->models[name];
 }
 
-void ModelLoader::processSkeletalNode(aiNode *node, const aiScene *scene, const glm::mat4 &parentTransform,
-                                      Model &model)
+void ModelLoader::processStaticNode(aiNode *node, const aiScene *scene, const glm::mat4 &parentTransform,
+                                      StaticModel &model)
 {
     glm::mat4 currentTransform = parentTransform * assimp2glm::mat4(node->mTransformation);
     for (unsigned int i = 0; i < node->mNumMeshes; i++)
     {
         aiMesh *mesh = scene->mMeshes[node->mMeshes[i]];
-        model.Meshes.emplace_back(processSkeletalMesh(mesh, scene, currentTransform, model));
+        model.Meshes.emplace_back(processStaticMesh(mesh, scene, currentTransform, model));
     }
     for (unsigned int i = 0; i < node->mNumChildren; i++)
     {
-        processSkeletalNode(node->mChildren[i], scene, currentTransform, model);
+        processStaticNode(node->mChildren[i], scene, currentTransform, model);
     }
 }
 
-Mesh<SkeletalVert> ModelLoader::processSkeletalMesh(aiMesh *mesh, const aiScene *scene, const glm::mat4 &transform,
-                                                    Model &model)
+Mesh<StaticVertex> ModelLoader::processStaticMesh(aiMesh *mesh, const aiScene *scene, const glm::mat4 &transform,
+                                                    StaticModel &model)
 {
-    std::vector<SkeletalVert> vertices;
+    std::vector<StaticVertex> vertices;
     std::vector<unsigned int> indices;
 
-    SkeletalVert vertex;
+    StaticVertex vertex;
     for (unsigned int i = 0; i < mesh->mNumVertices; i++)
     {
         vertex.Position = transform * glm::vec4(assimp2glm::vec3(mesh->mVertices[i]), 1.0f);

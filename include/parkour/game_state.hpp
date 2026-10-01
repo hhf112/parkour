@@ -18,7 +18,7 @@ struct KeyState
 class GameState
 {
   public:
-    Renderable<SkinnedModel> *currentSubject = nullptr;
+    Renderable<RiggedModel> *currentSubject = nullptr;
     Camera *currentCamera = nullptr;
 
     Renderer renderer;

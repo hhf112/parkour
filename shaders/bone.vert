@@ -43,7 +43,7 @@ void main()
 		totalPosition += localPosition * aWeights[i];
 
 		// Accumulate weighted normal
-		vec3 localNormal = mat3(finalBonesMatrices[aBoneIDs[i]]) * aNormal;
+		vec3 localNormal = mat3(transpose(inverse(finalBonesMatrices[aBoneIDs[i]]))) * aNormal;
 		totalNormal += localNormal * aWeights[i];
 	}
 
@@ -51,7 +51,7 @@ void main()
 	gl_Position = projection * viewModel * totalPosition;
 
 	TexCoords = aTexCoord;
-	Normal = mat3(model) * totalNormal; // Transforms accumulated local normal to World Space
+	Normal = mat3(transpose(inverse(model))) * totalNormal; 
 	VertexColor = aVertexColor;
 	FragPos = vec3(model * totalPosition);
 }

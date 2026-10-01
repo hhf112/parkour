@@ -2,7 +2,7 @@
 #include "parkour/animation.hpp"
 #include "parkour/basic_types.hpp"
 #include "parkour/json2glm.hpp"
-#include "parkour/model.hpp"
+#include "parkour/render/static_model.hpp"
 #include "parkour/model_loader.hpp"
 #include "parkour/shader.hpp"
 #include "parkour/util.hpp"
@@ -90,7 +90,7 @@ void Resources::loadModels(nlohmann::json &json_obj)
         {
             if (type == "skeletal")
             {
-                loader.loadSkeletalModel(path, name);
+                loader.loadStaticModel(path, name);
             }
             else
             {
@@ -103,7 +103,7 @@ void Resources::loadModels(nlohmann::json &json_obj)
                         if (!path.is_string())
                             continue;
 
-                        skinnedModels[name].animations[anim_name] =
+                        riggedModels[name].animations[anim_name] =
                             Animation(path.get<std::string>(), &skeletons[name]);
                     }
                 }
@@ -122,7 +122,7 @@ void Resources::loadMeshes(nlohmann::json &json_obj)
         for (auto &[meshname, data] : json_obj.items())
         {
 
-            std::vector<SkeletalVert> vertices;
+            std::vector<StaticVertex> vertices;
             if (data["vertices"].is_object())
             {
 
@@ -134,7 +134,7 @@ void Resources::loadMeshes(nlohmann::json &json_obj)
                 std::vector<glm::vec2> &&texcoords = json2glm::vecvec2(v_j["texcoords"]);
                 std::vector<glm::vec4> &&colors = json2glm::vecvec4(v_j["colors"]);
 
-                SkeletalVert vertex;
+                StaticVertex vertex;
                 for (int vertexIndex = 0; vertexIndex < positions.size(); vertexIndex++)
                 {
                     if (vertexIndex < positions.size())
@@ -174,7 +174,7 @@ void Resources::loadMeshes(nlohmann::json &json_obj)
                     {
 
                         textures[path].type = util::StrToTexType(type);
-                        if (textures[path].type == TextureType::CUBEMAP)
+                        if (textures[path].type == Texture::Type::CUBEMAP)
                         {
                             textures[path].id = loader.loadCubeMapFromFile(path_str);
                         }
@@ -185,16 +185,16 @@ void Resources::loadMeshes(nlohmann::json &json_obj)
 
                     switch (textures[path].type)
                     {
-                    case TextureType::DIFFUSE:
+                    case Texture::Type::DIFFUSE:
                         material->diffuseMap = &textures[path];
                         break;
-                    case TextureType::SPECULAR:
+                    case Texture::Type::SPECULAR:
                         material->specularMap = &textures[path];
                         break;
-                    case TextureType::CUBEMAP:
+                    case Texture::Type::CUBEMAP:
                         material->cubeMap = &textures[path];
                         break;
-                    case TextureType::NORMAL:
+                    case Texture::Type::NORMAL:
                         material->normalMap = &textures[path];
                         break;
                     default:
@@ -206,8 +206,8 @@ void Resources::loadMeshes(nlohmann::json &json_obj)
             if (material)
                 materials.push_back(std::move(material));
             meshes[meshname] =
-                Mesh<SkeletalVert>(std::move(vertices), std::move(indices), materials[materials.size() - 1]);
-            models[meshname + "Model"] = Model({meshes[meshname]});
+                Mesh<StaticVertex>(std::move(vertices), std::move(indices), materials[materials.size() - 1]);
+            models[meshname + "Model"] = StaticModel({meshes[meshname]});
             models[meshname + "Model"].calcBounds();
         }
     }

@@ -1,11 +1,12 @@
 #include "parkour/basic_types.hpp"
 #include "parkour/util.hpp"
-#include <parkour/mesh.hpp>
+#include <parkour/render/mesh.hpp>
 
 #include <GLFW/glfw3.h>
 #include <glad/glad.h>
 
-template <> void Mesh<SkinnedVert>::setupMesh()
+
+template <> void Mesh<RiggedVertex>::setupMesh(GLenum draw_type)
 {
     // create buffers/arrays
     glGenVertexArrays(1, &VAO);
@@ -15,43 +16,43 @@ template <> void Mesh<SkinnedVert>::setupMesh()
 
     glBindVertexArray(VAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(SkinnedVert), &vertices[0], GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(RiggedVertex), &vertices[0], draw_type);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int), &indices[0], GL_STATIC_DRAW);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int), &indices[0], draw_type);
 
     // vertex Positions
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(SkinnedVert), (void *)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(RiggedVertex), (void *)0);
     // vertex normals
     glEnableVertexAttribArray(1);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(SkinnedVert), (void *)offsetof(SkinnedVert, Normal));
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(RiggedVertex), (void *)offsetof(RiggedVertex, Normal));
     // vertex texture coords
     glEnableVertexAttribArray(2);
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(SkinnedVert), (void *)offsetof(SkinnedVert, TexCoords));
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(RiggedVertex), (void *)offsetof(RiggedVertex, TexCoords));
     // vertex tangent
     glEnableVertexAttribArray(3);
-    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(SkinnedVert), (void *)offsetof(SkinnedVert, Tangent));
+    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(RiggedVertex), (void *)offsetof(RiggedVertex, Tangent));
     // vertex bitangent
     glEnableVertexAttribArray(4);
-    glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, sizeof(SkinnedVert), (void *)offsetof(SkinnedVert, Bitangent));
+    glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, sizeof(RiggedVertex), (void *)offsetof(RiggedVertex, Bitangent));
     // color
     glEnableVertexAttribArray(5);
-    glVertexAttribIPointer(5, 4, GL_INT, sizeof(SkinnedVert), (void *)offsetof(SkinnedVert, Color));
+    glVertexAttribIPointer(5, 4, GL_INT, sizeof(RiggedVertex), (void *)offsetof(RiggedVertex, Color));
     // ids
     glEnableVertexAttribArray(6);
-    glVertexAttribIPointer(6, 4, GL_INT, sizeof(SkinnedVert), (void *)offsetof(SkinnedVert, m_BoneIDs));
+    glVertexAttribIPointer(6, 4, GL_INT, sizeof(RiggedVertex), (void *)offsetof(RiggedVertex, m_BoneIDs));
 
     // weights
     glEnableVertexAttribArray(7);
-    glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, sizeof(SkinnedVert), (void *)offsetof(SkinnedVert, m_Weights));
+    glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, sizeof(RiggedVertex), (void *)offsetof(RiggedVertex, m_Weights));
     glCheckError();
 
     glBindVertexArray(0);
     glCheckError();
 }
 
-template <> void Mesh<SkeletalVert>::setupMesh()
+template <> void Mesh<StaticVertex>::setupMesh(GLenum draw_type)
 {
     // create buffers/arrays
     glGenVertexArrays(1, &VAO);
@@ -61,29 +62,29 @@ template <> void Mesh<SkeletalVert>::setupMesh()
 
     glBindVertexArray(VAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(SkeletalVert), &vertices[0], GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(StaticVertex), &vertices[0], draw_type);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int), &indices[0], GL_STATIC_DRAW);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int), &indices[0], draw_type);
 
     // vertex Positions
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(SkeletalVert), (void *)offsetof(SkeletalVert, Position));
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(StaticVertex), (void *)offsetof(StaticVertex, Position));
     // vertex normals
     glEnableVertexAttribArray(1);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(SkeletalVert), (void *)offsetof(SkeletalVert, Normal));
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(StaticVertex), (void *)offsetof(StaticVertex, Normal));
     // vertex texture coords
     glEnableVertexAttribArray(2);
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(SkeletalVert), (void *)offsetof(SkeletalVert, TexCoords));
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(StaticVertex), (void *)offsetof(StaticVertex, TexCoords));
     // vertex tangent
     glEnableVertexAttribArray(3);
-    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(SkeletalVert), (void *)offsetof(SkeletalVert, Tangent));
+    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(StaticVertex), (void *)offsetof(StaticVertex, Tangent));
     // vertex bitangent
     glEnableVertexAttribArray(4);
-    glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, sizeof(SkeletalVert), (void *)offsetof(SkeletalVert, Bitangent));
+    glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, sizeof(StaticVertex), (void *)offsetof(StaticVertex, Bitangent));
     // color
     glEnableVertexAttribArray(5);
-    glVertexAttribIPointer(5, 4, GL_INT, sizeof(SkeletalVert), (void *)offsetof(SkeletalVert, Color));
+    glVertexAttribIPointer(5, 4, GL_INT, sizeof(StaticVertex), (void *)offsetof(StaticVertex, Color));
 
     glBindVertexArray(0);
     glCheckError();

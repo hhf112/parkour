@@ -37,24 +37,28 @@ int main()
     GameState.scene.loadEntitiesFromJSON("./entities.json");
     glCheckError();
 
-    Renderable<SkinnedModel> freecamera;
+    Renderable<RiggedModel> freecamera;
     GameState.currentSubject = &freecamera;
-    GameState.currentCamera = &freecamera.camera;
+    GameState.currentCamera = &GameState.currentSubject->camera;
     GameState.renderer.projection = GameState.GetProjectionMatrice();
     glm::mat4 view = GameState.currentCamera->GetViewMatrix();
 
     for (auto &[name, shader] : GameState.resources.shaders)
     {
         shader.use();
-        shader.setUniform("light.position", glm::vec3(0.0f, 100.0f, 0.0f));
+        shader.setUniform("light.position", GameState.scene.skeletalEntities["light"].Position);
         shader.setUniform("light.diffuse", glm::vec3(1.0f));
         shader.setUniform("light.ambient", glm::vec3(1.0f));
         shader.setUniform("light.specular", glm::vec3(1.0f));
         shader.setUniform("viewPos", GameState.currentCamera->pos);
+		shader.setUniform("light.constant",  1.0f);
+		shader.setUniform("light.linear",    0.0014f);
+		shader.setUniform("light.quadratic", 0.000007f);	
         glCheckError();
     }
 
-    GameState.animator.PlayAnimation(&GameState.resources.skinnedModels["girl"].animations["idle"]);
+    GameState.animator.PlayAnimation(&GameState.resources.riggedModels["girl"].animations["running"]);
+	GameState.scene.riggedEntities["player"].renderOpts.showBoundaries = true;
     while (!glfwWindowShouldClose(window))
     {
         for (auto &[name, shader] : GameState.resources.shaders)
@@ -75,12 +79,14 @@ int main()
 
         glClearColor(0.05f, 0.05f, 0.05f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        glLineWidth(10.0f);
-        // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+        // glLineWidth(10.0f);
 
         glDepthMask(GL_FALSE);
         GameState.renderer.Draw(GameState.scene.skeletalEntities["skybox"]);
         glDepthMask(GL_TRUE);
+
+
+        GameState.renderer.Draw(GameState.scene.riggedEntities["player"]);
 
         GameState.renderer.Draw(GameState.scene.skeletalEntities["light"]);
 
@@ -88,7 +94,6 @@ int main()
 
         GameState.renderer.Draw(GameState.scene.skeletalEntities["quad"]);
 
-        GameState.renderer.Draw(GameState.scene.skinnedEntities["player"]);
 
         glfwSwapBuffers(window);
         glfwPollEvents();

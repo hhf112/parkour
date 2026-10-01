@@ -1,14 +1,15 @@
 #include <assimp/material.h>
 #include <assimp/postprocess.h>
 
-#include "parkour/model_loader.hpp"
-#include "parkour/skinned_model.hpp"
 #include "parkour/assimp2glm.hpp"
 #include "parkour/basic_types.hpp"
+#include "parkour/model_loader.hpp"
+#include "parkour/skeleton.hpp"
+#include "parkour/render/rigged_model.hpp"
 
 #include <iostream>
 
-SkinnedModel &ModelLoader::loadSkinnedModel(std::string const &path, const std::string &name)
+RiggedModel &ModelLoader::loadSkinnedModel(std::string const &path, const std::string &name)
 {
     Assimp::Importer importer;
     importer.SetPropertyBool(AI_CONFIG_PP_PTV_KEEP_HIERARCHY, true);
@@ -18,18 +19,18 @@ SkinnedModel &ModelLoader::loadSkinnedModel(std::string const &path, const std::
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
     {
         std::cout << "ERROR::ASSIMP:: " << importer.GetErrorString() << std::endl;
-        return m_resources->skinnedModels[name];
+        return m_resources->riggedModels[name];
     }
 
-    std::vector<Mesh<SkinnedVert>> meshes;
-     m_resources->skeletons[name] = Skeleton{.name = name};
+    std::vector<Mesh<RiggedVertex>> meshes;
+    m_resources->skeletons[name] = Skeleton{.name = name};
 
     processSkinnedNode(scene->mRootNode, scene, meshes, &m_resources->skeletons[name]);
-    return m_resources->skinnedModels[name] = SkinnedModel(meshes, &m_resources->skeletons[name]);
+    return m_resources->riggedModels[name] = RiggedModel(meshes, &m_resources->skeletons[name]);
 }
 
-void ModelLoader::processSkinnedNode(aiNode *node, const aiScene *scene, std::vector<Mesh<SkinnedVert>>& meshes,
-                                     Skeleton *skeleton)
+void ModelLoader::processSkinnedNode(aiNode *node, const aiScene *scene,
+                                     std::vector<Mesh<RiggedVertex>> &meshes, Skeleton *skeleton)
 {
     for (unsigned int i = 0; i < node->mNumMeshes; i++)
     {
@@ -42,15 +43,15 @@ void ModelLoader::processSkinnedNode(aiNode *node, const aiScene *scene, std::ve
     }
 }
 
-Mesh<SkinnedVert> ModelLoader::processSkinnedMesh(aiMesh *mesh, const aiScene *scene, Skeleton *skeleton)
+Mesh<RiggedVertex> ModelLoader::processSkinnedMesh(aiMesh *mesh, const aiScene *scene, Skeleton *skeleton)
 {
-    std::vector<SkinnedVert> vertices;
+    std::vector<RiggedVertex> vertices;
     std::vector<unsigned int> indices;
 
     for (unsigned int i = 0; i < mesh->mNumVertices; i++)
     {
 
-        SkinnedVert vertex;
+        RiggedVertex vertex;
         SetVertexBoneDataToDefault(vertex);
 
         vertex.Position = assimp2glm::vec3(mesh->mVertices[i]);
@@ -93,12 +94,12 @@ Mesh<SkinnedVert> ModelLoader::processSkinnedMesh(aiMesh *mesh, const aiScene *s
     }
 
     glm::vec4 baseColor_;
-std::shared_ptr<Material> material = loadMaterials(mesh, scene, baseColor_, skeleton->name);
+    std::shared_ptr<Material> material = loadMaterials(mesh, scene, baseColor_, skeleton->name);
 
-    return Mesh<SkinnedVert>(std::move(vertices), std::move(indices), material, baseColor_);
+    return Mesh<RiggedVertex>(std::move(vertices), std::move(indices), material, baseColor_);
 }
 
-void ModelLoader::SetVertexBoneDataToDefault(SkinnedVert &vertex)
+void ModelLoader::SetVertexBoneDataToDefault(RiggedVertex &vertex)
 {
     for (int i = 0; i < MAX_BONE_WEIGHTS; i++)
     {
@@ -107,7 +108,7 @@ void ModelLoader::SetVertexBoneDataToDefault(SkinnedVert &vertex)
     }
 }
 
-void ModelLoader::SetVertexBoneData(SkinnedVert &vertex, int boneID, float weight)
+void ModelLoader::SetVertexBoneData(RiggedVertex &vertex, int boneID, float weight)
 {
     for (int i = 0; i < MAX_BONE_WEIGHTS; ++i)
     {
@@ -119,9 +120,14 @@ void ModelLoader::SetVertexBoneData(SkinnedVert &vertex, int boneID, float weigh
         }
     }
 }
-void ModelLoader::ExtractBoneWeightForVertices(std::vector<SkinnedVert> &vertices, Skeleton *skeleton, aiMesh *mesh,
-                                               const aiScene *scene)
+void ModelLoader::ExtractBoneWeightForVertices(std::vector<RiggedVertex> &vertices, Skeleton *skeleton,
+                                               aiMesh *mesh, const aiScene *scene)
 {
+
+    auto &colliders = skeleton->bindColliders;
+    auto &pcolliders = skeleton->posedColliders;
+    colliders.reserve(colliders.size() + mesh->mNumBones);
+    pcolliders.reserve(colliders.size());
     for (int boneIndex = 0; boneIndex < mesh->mNumBones; ++boneIndex)
     {
         int boneID = -1;
@@ -143,12 +149,19 @@ void ModelLoader::ExtractBoneWeightForVertices(std::vector<SkinnedVert> &vertice
         auto weights = mesh->mBones[boneIndex]->mWeights;
         int numWeights = mesh->mBones[boneIndex]->mNumWeights;
 
+        Hitbox box;
         for (int weightIndex = 0; weightIndex < numWeights; ++weightIndex)
         {
             int vertexId = weights[weightIndex].mVertexId;
             float weight = weights[weightIndex].mWeight;
             assert(vertexId <= vertices.size());
             SetVertexBoneData(vertices[vertexId], boneID, weight);
+            if (weight < 0.5f)
+                continue;
+            box.Min = glm::min(box.Min, vertices[vertexId].Position);
+            box.Max = glm::max(box.Max, vertices[vertexId].Position);
         }
+        colliders.emplace_back(box.getMesh());
+        pcolliders.emplace_back(box.getMesh());
     }
 }

@@ -1,8 +1,9 @@
 #pragma once
 
-#include "parkour/bone.hpp"
 #include "parkour/assimp2glm.hpp"
 #include "parkour/basic_types.hpp"
+#include "parkour/bone.hpp"
+#include "parkour/skeleton.hpp"
 
 #include "assimp/Importer.hpp"
 #include "assimp/postprocess.h"
@@ -13,6 +14,7 @@
 
 #include <map>
 #include <string>
+
 
 struct AssimpNodeData
 {
@@ -25,10 +27,12 @@ struct AssimpNodeData
 class Animation
 {
   public:
+    Skeleton *m_Skeleton = nullptr;
     Animation() = default;
 
     Animation(const std::string &animationPath, Skeleton *skeleton)
     {
+        m_Skeleton = skeleton;
         Assimp::Importer importer;
         const aiScene *scene = importer.ReadFile(animationPath, aiProcess_Triangulate);
         assert(scene && scene->mRootNode);
@@ -79,8 +83,8 @@ class Animation
     {
         int size = animation->mNumChannels;
 
-        auto &boneInfoMap = skeleton->boneInfoMap; 
-        int boneCount = skeleton->boneCounter;     
+        auto &boneInfoMap = skeleton->boneInfoMap;
+        int boneCount = skeleton->boneCounter;
 
         for (int i = 0; i < size; i++)
         {

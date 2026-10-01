@@ -5,10 +5,11 @@
 
 #include "parkour/basic_types.hpp"
 #include "parkour/resources.hpp"
-#include "parkour/skinned_model.hpp"
+#include "parkour/render/rigged_model.hpp"
 
 #include <string>
 #include <vector>
+
 
 class ModelLoader
 {
@@ -19,8 +20,8 @@ class ModelLoader
         m_resources = ptr;
     }
 
-    Model &loadSkeletalModel(std::string const &path, const std::string &name);
-    SkinnedModel &loadSkinnedModel(std::string const &path, const std::string &name);
+    StaticModel &loadStaticModel(std::string const &path, const std::string &name);
+    RiggedModel &loadSkinnedModel(std::string const &path, const std::string &name);
 
     unsigned int textureFromFile(const std::string &path, bool gamma = false);
     unsigned int textureFromFileSkinned(const char *path, bool gamma = false);
@@ -33,22 +34,24 @@ class ModelLoader
     std::string curDir;
 
     // skeletal
-    void processSkeletalNode(aiNode *node, const aiScene *scene, const glm::mat4 &transform, Model &model);
-    Mesh<SkeletalVert> processSkeletalMesh(aiMesh *mesh, const aiScene *scene, const glm::mat4 &transform,
-                                           Model &model);
+    void processStaticNode(aiNode *node, const aiScene *scene, const glm::mat4 &transform,
+                             StaticModel &model);
+    Mesh<StaticVertex> processStaticMesh(aiMesh *mesh, const aiScene *scene, const glm::mat4 &transform,
+                                                        StaticModel &model);
 
-    //  skinned
-    void processSkinnedNode(aiNode *node, const aiScene *scene, std::vector<Mesh<SkinnedVert>> &meshes,
+    //  rigged
+    void processSkinnedNode(aiNode *node, const aiScene *scene, std::vector<Mesh<RiggedVertex>> &meshes,
                             Skeleton *skeleton);
-    Mesh<SkinnedVert> processSkinnedMesh(aiMesh *mesh, const aiScene *scene, Skeleton *skeleton);
-    void SetVertexBoneDataToDefault(SkinnedVert &vertex);
-    void SetVertexBoneData(SkinnedVert &vertex, int boneID, float weight);
-    void ExtractBoneWeightForVertices(std::vector<SkinnedVert> &vertices, Skeleton *skeleton, aiMesh *mesh,
+    Mesh<RiggedVertex> processSkinnedMesh(aiMesh *mesh, const aiScene *scene, Skeleton *skeleton);
+    void SetVertexBoneDataToDefault(RiggedVertex &vertex);
+    void SetVertexBoneData(RiggedVertex &vertex, int boneID, float weight);
+    void ExtractBoneWeightForVertices(std::vector<RiggedVertex> &vertices, Skeleton *skeleton, aiMesh *mesh,
                                       const aiScene *scene);
 
     // textures
-	std::shared_ptr<Material> loadMaterials(aiMesh *mesh, const aiScene *scene, glm::vec4 &baseColor, const std::string &modelname);
-    Texture* loadMaterialTextures(const aiScene *scene, aiMaterial *mat, aiTextureType type,
-                                                TextureType typeName);
+    std::shared_ptr<Material> loadMaterials(aiMesh *mesh, const aiScene *scene, glm::vec4 &baseColor,
+                                                         const std::string &modelname);
+    Texture *loadMaterialTextures(const aiScene *scene, aiMaterial *mat, aiTextureType type,
+                                               Texture::Type typeName);
     unsigned int textureFromEmbedding(const aiScene *scene, unsigned int index);
 };

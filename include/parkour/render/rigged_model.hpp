@@ -7,28 +7,27 @@
 
 #include <parkour/basic_types.hpp>
 #include <parkour/hitbox.hpp>
-#include <parkour/mesh.hpp>
+#include <parkour/render/mesh.hpp>
 #include <parkour/shader.hpp>
 
 #include <string>
-#include <vector>
 
 #include "parkour/animation.hpp"
 #include "stbi/stb_image.h"
 
-class SkinnedModel
+class RiggedModel
 {
   public:
     bool gammaCorrection = false;
     Skeleton *skeleton;
     Hitbox Bounds;
     std::string directory;
-    std::vector<Mesh<SkinnedVert>> Meshes;
+    std::vector<Mesh<RiggedVertex>> Meshes;
     std::unordered_map<std::string, Animation> animations;
 
-    SkinnedModel() = default;
+    RiggedModel() = default;
 
-    SkinnedModel(const std::vector<Mesh<SkinnedVert>> meshes, Skeleton *skeleton_)
+    RiggedModel(const std::vector<Mesh<RiggedVertex>> meshes, Skeleton *skeleton_)
         : Meshes{std::move(meshes)}, skeleton{skeleton_} {};
 
     void Draw(Shader &shader, GLenum format = GL_TRIANGLES) const
@@ -75,7 +74,7 @@ class SkinnedModel
         return directory;
     }
 
-    const std::vector<Mesh<SkinnedVert>> &getMeshes() const
+    const std::vector<Mesh<RiggedVertex>> &getMeshes() const
     {
         return Meshes;
     }

@@ -6,10 +6,10 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <stbi/stb_image.h>
 
-#include <map>
+#define MAX_BONE_INFLUENCE 4
+#define MAX_BONE_WEIGHTS 4
 
-
-struct RenderOpts
+struct Context
 {
     Shader *shader = nullptr;
     Shader *lineShader = nullptr;
@@ -18,7 +18,7 @@ struct RenderOpts
     std::unordered_map<std::string, UniformType> uniforms;
 };
 
-struct SkeletalVert
+struct StaticVertex
 {
     glm::vec3 Position;
     glm::vec3 Normal{glm::vec3(0.0f)};
@@ -28,10 +28,7 @@ struct SkeletalVert
     glm::vec4 Color{glm::vec4(1.0f)};
 };
 
-#define MAX_BONE_INFLUENCE 4
-#define MAX_BONE_WEIGHTS 4
-
-struct SkinnedVert
+struct RiggedVertex
 {
     glm::vec3 Position;
     glm::vec3 Normal{glm::vec3(0.0f)};
@@ -43,45 +40,37 @@ struct SkinnedVert
     float m_Weights[MAX_BONE_INFLUENCE];
 };
 
-enum TextureType
-{
-    DIFFUSE,
-    SPECULAR,
-    HEIGHT,
-    NORMAL,
-    CUBEMAP,
-    DEFAULT
-};
-
 struct Texture
 {
+
+    enum Type
+    {
+        DIFFUSE,
+        SPECULAR,
+        HEIGHT,
+        NORMAL,
+        CUBEMAP,
+        DEFAULT
+    };
     unsigned int id;
-    TextureType type;
+    Type type;
     std::string path;
 };
 
 struct Material
 {
-    Texture* diffuseMap;
-    Texture* specularMap;
-    Texture* normalMap;
-    Texture* cubeMap;
+    Texture *diffuseMap;
+    Texture *specularMap;
+    Texture *normalMap;
+    Texture *cubeMap;
     float diffuse = 0.5f;
-    float spec = 32;
+    float specular = 0.5f;
+    float ambient = 0.2f;
 };
 
+class Skeleton;
 struct BoneInfo
 {
-    /*id is index in finalBoneMatrices*/
     int id;
-
-    /*offset matrix transforms vertex from model space to bone space*/
     glm::mat4 offset;
-};
-
-struct Skeleton
-{
-	std::string name;
-    std::map<std::string, BoneInfo> boneInfoMap;
-    int boneCounter = 0;
 };

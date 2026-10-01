@@ -5,23 +5,23 @@
 
 #include <parkour/basic_types.hpp>
 #include <parkour/hitbox.hpp>
-#include <parkour/mesh.hpp>
+#include <parkour/render/mesh.hpp>
 #include <parkour/shader.hpp>
 
 #include <string>
 #include <vector>
 
-class Model
+class StaticModel
 {
   public:
     std::string name;
-    std::vector<Mesh<SkeletalVert>> Meshes;
+    std::vector<Mesh<StaticVertex>> Meshes;
     Hitbox Bounds;
     std::string directory;
     bool gammaCorrection = false;
 
-    Model() = default;
-    Model(const std::vector<Mesh<SkeletalVert>> &meshes) : Meshes{std::move(meshes)} {}
+    StaticModel() = default;
+    StaticModel(const std::vector<Mesh<StaticVertex>> &meshes) : Meshes{std::move(meshes)} {}
 
     void Draw(Shader &shader, GLenum format = GL_TRIANGLES) const
     {

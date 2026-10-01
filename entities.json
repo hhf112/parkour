@@ -6,7 +6,8 @@
 		"scale": [1, 1, 1],
 		"rotation": [0.0, 0.0, 0.0],
 		"render_opts": {
-			"shader": "bone"
+			"shader": "bone",
+			"lineShader": "line"
 		}
 	},
 	"axes": {
@@ -35,7 +36,7 @@
 	"light": {
 		"type": "skeletal",
 		"model": "lightModel",
-		"position": [0.0, 300.0, 0.0],
+		"position": [0.0, 600.0, 0.0],
 		"render_opts": {
 			"shader": "lightbox"
 		}

@@ -2,8 +2,8 @@
 
 #include "parkour/basic_types.hpp"
 #include "parkour/camera.hpp"
-#include "parkour/model.hpp"
-#include "parkour/skinned_model.hpp"
+#include "parkour/render/static_model.hpp"
+#include "parkour/render/rigged_model.hpp"
 #include <parkour/const.hpp>
 #include <parkour/hitbox.hpp>
 #include <parkour/util.hpp>
@@ -13,11 +13,11 @@
 template <typename ModelType> class Renderable
 {
 
-    static_assert(std::is_same_v<ModelType, Model> || std::is_same_v<ModelType, SkinnedModel>,
-                  "Mesh only accepts Model or SkinnedModel types");
+    static_assert(std::is_same_v<ModelType, StaticModel> || std::is_same_v<ModelType, RiggedModel>,
+                  "Mesh only accepts StaticModel or SkinnedStaticModel types");
 
   public:
-    RenderOpts renderOpts;
+    Context renderOpts;
     glm::vec3 Position{0.0f};
     glm::vec3 Scale{glm::vec3(1.0f)};
     float Yaw = 0.0f;
@@ -35,7 +35,7 @@ template <typename ModelType> class Renderable
         camera.updateTarget(Position + glm::vec3(0.0f, Game::PlayerHeight, 0.0f));
         updateUnitVecsFromCamera();
     }
-    Renderable( ModelType *asset, RenderOpts opts, const glm::mat4 &prefabTfm = glm::mat4(1.0f))
+    Renderable(ModelType *asset, Context opts, const glm::mat4 &prefabTfm = glm::mat4(1.0f))
         : mModel{asset}, mBounds{asset->getBounds()}, renderOpts{std::move(opts)}, mLocalTfm{prefabTfm}
 
     {
@@ -118,14 +118,14 @@ template <typename ModelType> class Renderable
         return mBounds.getDepth();
     }
 
-    const std::vector<Mesh<SkeletalVert>> &getLineMeshes()
+    const std::vector<Mesh<StaticVertex>> &getLineMeshes()
     {
         return mLineMeshes;
     }
 
   private:
-    std::vector<Mesh<SkeletalVert>> mLineMeshes;
-     ModelType *mModel = nullptr;
+    std::vector<Mesh<StaticVertex>> mLineMeshes;
+    ModelType *mModel = nullptr;
 
     Hitbox mBounds;
     glm::mat4 mLocalTfm{glm::mat4(1.0f)};

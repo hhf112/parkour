@@ -27,8 +27,8 @@ class EntityManager
 {
   public:
     Resources *mResources;
-    std::unordered_map<std::string, Renderable<SkinnedModel>> skinnedEntities;
-    std::unordered_map<std::string, Renderable<Model>> skeletalEntities;
+    std::unordered_map<std::string, Renderable<RiggedModel>> riggedEntities;
+    std::unordered_map<std::string, Renderable<StaticModel>> skeletalEntities;
     std::unordered_map<std::string, GLenum> render_formats{{"triangle", GL_TRIANGLES}, {"line", GL_LINES}};
 
     void loadEntitiesFromJSON(const std::string &path)
@@ -90,7 +90,7 @@ class EntityManager
             }
             tfm = util::getEulerTfm(position, scale, rotation);
 
-            RenderOpts opts;
+			Context opts;
             if (data["render_opts"].is_object())
             {
                 auto &ropts = data["render_opts"];
@@ -113,6 +113,16 @@ class EntityManager
                     else
                         ER_IVJ("format")
                 }
+
+                if (ropts["lineShader"].is_string())
+                {
+                    std::string shader = ropts["lineShader"].get<std::string>();
+                    if (!mResources->shaders.contains(shader))
+                        ER_RNF
+
+                    opts.lineShader = &mResources->shaders[shader];
+                }
+
             }
             else
             {
@@ -128,15 +138,15 @@ class EntityManager
                 {
                     if (!mResources->models.count(model_name))
                         ER_RNF
-                    skeletalEntities[name] = Renderable<Model>(&mResources->models[model_name], std::move(opts), tfm);
+                    skeletalEntities[name] = Renderable<StaticModel>(&mResources->models[model_name], std::move(opts), tfm);
                 }
                 else
                 {
-                    if (!mResources->skinnedModels.count(model_name))
+                    if (!mResources->riggedModels.count(model_name))
                         ER_RNF
 
-                    skinnedEntities[name] =
-                        Renderable<SkinnedModel>(&mResources->skinnedModels[model_name], std::move(opts), tfm);
+                    riggedEntities[name] =
+                        Renderable<RiggedModel>(&mResources->riggedModels[model_name], std::move(opts), tfm);
                 }
             }
         }
