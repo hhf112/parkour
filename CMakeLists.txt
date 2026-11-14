@@ -7,29 +7,36 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})
 
-file(GLOB_RECURSE SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_SOURCE_DIR}/src/*.cpp"
+    "${CMAKE_SOURCE_DIR}/src/*.c"
+    "${CMAKE_SOURCE_DIR}/engine/*.cpp"
+    "${CMAKE_SOURCE_DIR}/engine/*.c"
 )
 
 add_executable(Parkour
 	${SOURCES}
 )
 
+set_target_properties(Parkour PROPERTIES
+    VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+)
+
 target_compile_options(Parkour PRIVATE /EHsc)
 
 target_include_directories(Parkour PRIVATE
-	D:/include/glm/
-	D:/include/glad/
-	D:/include/assimp/
-	D:/include/glfw-3.5.1/
-	D:/include/nlohmann/
-	D:/include/stbi/
-	${CMAKE_SOURCE_DIR}/include/
+	"${CMAKE_SOURCE_DIR}/third_party/include/glm/"
+	"${CMAKE_SOURCE_DIR}/third_party/include/glad/"
+	"${CMAKE_SOURCE_DIR}/third_party/include/assimp/"
+	"${CMAKE_SOURCE_DIR}/third_party/include/glfw-3.5.1/"
+	"${CMAKE_SOURCE_DIR}/third_party/include/nlohmann/"
+	"${CMAKE_SOURCE_DIR}/third_party/include/stbi/"
+	"${CMAKE_SOURCE_DIR}/third_party/include/"
+	${CMAKE_SOURCE_DIR}
 )
 
 target_link_libraries(Parkour PRIVATE 
-	D:/libs/glfw3.lib
-	D:/libs/assimp-vc143-mtd.lib
+	${CMAKE_SOURCE_DIR}/third_party/libs/glfw3.lib
+	${CMAKE_SOURCE_DIR}/third_party/libs/assimp-vc143-mtd.lib
    opengl32
 )

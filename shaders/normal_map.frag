@@ -38,7 +38,7 @@ void main()
 	vec3 reflectDir = reflect(-lightDir, norm);  
 
 
-	vec3 ambient = 0.2 * light.ambient * VertexColor.rgb * material.meshColor.rgb * texture(material.diffuseMap, TexCoords).rgb;
+	vec3 ambient = light.ambient * VertexColor.rgb * material.meshColor.rgb * texture(material.diffuseMap, TexCoords).rgb;
 	
 	// diffuse 
 	// vec3 norm = normalize(texture(material.normalMap, TexCoords).rgb);

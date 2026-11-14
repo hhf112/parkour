@@ -1,0 +1,236 @@
+{
+	"shaders" :  [
+		"default", "./shaders/default.vert", "./shaders/normal.frag",
+		"solid", "./shaders/solid.vert" ,"./shaders/solid.frag",
+		"skybox", "./shaders/skybox.vert","./shaders/skybox.frag",
+		"lightbox", "./shaders/lightbox.vert", "./shaders/lightbox.frag",
+		"bone", "./shaders/bone.vert", "./shaders/normal_map.frag",
+		"line", "./shaders/line.vert", "./shaders/line.frag"
+
+	],
+	"models" : {
+		"girl" : {
+			"type": "skinned",
+			"path": "C:/Users/ASUS/OneDrive/Desktop/parkour/models/jett__valorant/animations/base.fbx",
+			"animations":{
+				"idle": {
+					"nodes": [
+						{ 
+							"path": "./models/jett__valorant/animations/idle/idle_idle.fbx",
+							"interrupt": true,
+							"loop": false
+						},
+
+						{ 
+							"path": "./models/jett__valorant/animations/idle/idle_bored.fbx",
+							"interrupt": true,
+							"loop": false
+						},
+
+						{ 
+							"path": "./models/jett__valorant/animations/idle/idle_bashful.fbx",
+							"interrupt": true,
+							"loop": false
+						},
+
+						{ 
+							"path": "./models/jett__valorant/animations/idle/idle_fighting.fbx",
+							"interrupt": true,
+							"loop": false
+						},
+
+						{ 
+							"path": "./models/jett__valorant/animations/idle/idle_offensive.fbx",
+							"interrupt": true,
+							"loop": false
+						},
+
+						{ 
+							"path": "./models/jett__valorant/animations/idle/idle_looking_around.fbx",
+							"interrupt": true,
+							"loop": false
+						}
+					],
+					"loop" : true,
+					"interrupt": true
+				},
+
+				"run_forward": {
+					"nodes":[
+						{
+							"path": "./models/jett__valorant/animations/run_inter.fbx",
+							"loop" : true,
+							"interrupt" : true
+						},
+						{
+							"path":"./models/jett__valorant/animations/run_fast.fbx",
+							"loop": true,
+							"interrupt": true
+
+						}
+					]
+				}, 
+				"run_backward": {
+					"nodes" : [
+						{
+							"path": "./models/jett__valorant/animations/run_backward.fbx",
+							"interrupt": true,
+							"loop": true
+						}
+					]
+				}
+
+			}
+		}
+	},
+	"meshes": {
+		"quad": {
+			"vertices": {
+				"positions": [
+					-1.0, 0.0, -1.0,
+					1.0, 0.0, -1.0,
+					1.0, 0.0, 1.0,
+					-1.0, 0.0, 1.0
+				],
+
+				"texcoords" : [
+					0.0, 4.0,
+					4.0, 4.0,
+					4.0, 0.0,
+					0.0, 0.0
+				],
+				"normals": [
+					0.0, 1.0, 0.0,
+					0.0, 1.0, 0.0,
+					0.0, 1.0, 0.0,
+					0.0, 1.0, 0.0
+				]
+			},
+			"indices": [0, 1, 2, 0, 3, 2],
+
+			"materials": {
+				"diffuseMap": "C:/Users/ASUS/OneDrive/Desktop/parkour/assets/textures/tiles_0059_4k_VwLu5U/tiles_0059_color_4k.jpg"
+			}
+
+		},
+		"axes": {
+			"vertices": {
+				"positions": [
+					100.0, 0.0, 0.0,
+					0.0, 100.0, 0.0,
+					0.0, 0.0, 100.0,
+					0.0, 0.0, 0.0
+				],
+				"colors" : [
+					1.0, 0.0, 0.0, 1.0,
+					0.0, 1.0, 0.0, 1.0,
+					0.0, 0.0, 1.0, 1.0,
+					0.0, 0.0, 0.0, 1.0
+				]
+			},
+			"indices": [3, 0, 3, 1, 3, 2]
+		}
+		,
+		"skybox": {
+			"vertices": {
+				"positions": [
+					-100.0,  100.0, -100.0,
+					-100.0, -100.0, -100.0,
+					100.0, -100.0, -100.0,
+					100.0, -100.0, -100.0,
+					100.0,  100.0, -100.0,
+					-100.0,  100.0, -100.0,
+
+					-100.0, -100.0,  100.0,
+					-100.0, -100.0, -100.0,
+					-100.0,  100.0, -100.0,
+					-100.0,  100.0, -100.0,
+					-100.0,  100.0,  100.0,
+					-100.0, -100.0,  100.0,
+
+					100.0, -100.0, -100.0,
+					100.0, -100.0,  100.0,
+					100.0,  100.0,  100.0,
+					100.0,  100.0,  100.0,
+					100.0,  100.0, -100.0,
+					100.0, -100.0, -100.0,
+
+					-100.0, -100.0,  100.0,
+					-100.0,  100.0,  100.0,
+					100.0,  100.0,  100.0,
+					100.0,  100.0,  100.0,
+					100.0, -100.0,  100.0,
+					-100.0, -100.0,  100.0,
+
+					-100.0,  100.0, -100.0,
+					100.0,  100.0, -100.0,
+					100.0,  100.0,  100.0,
+					100.0,  100.0,  100.0,
+					-100.0,  100.0,  100.0,
+					-100.0,  100.0, -100.0,
+
+					-100.0, -100.0, -100.0,
+					-100.0, -100.0,  100.0,
+					100.0, -100.0, -100.0,
+					100.0, -100.0, -100.0,
+					-100.0, -100.0,  100.0,
+					100.0, -100.0,  100.0
+
+				]
+			},
+			"materials": {
+				"cubeMap": "C:/Users/ASUS/OneDrive/Desktop/parkour/models/sbs_-_cloudy_skyboxes_-_cubemap/Cubemap/Cubemap_Sky_12-512x512.png"
+			}
+		},
+		"light" : {
+			"vertices": {
+				"positions": [
+					-1.0,  1.0, -1.0,
+					-1.0, -1.0, -1.0,
+					1.0, -1.0, -1.0,
+					1.0, -1.0, -1.0,
+					1.0,  1.0, -1.0,
+					-1.0,  1.0, -1.0,
+
+					-1.0, -1.0,  1.0,
+					-1.0, -1.0, -1.0,
+					-1.0,  1.0, -1.0,
+					-1.0,  1.0, -1.0,
+					-1.0,  1.0,  1.0,
+					-1.0, -1.0,  1.0,
+
+					1.0, -1.0, -1.0,
+					1.0, -1.0,  1.0,
+					1.0,  1.0,  1.0,
+					1.0,  1.0,  1.0,
+					1.0,  1.0, -1.0,
+					1.0, -1.0, -1.0,
+
+					-1.0, -1.0,  1.0,
+					-1.0,  1.0,  1.0,
+					1.0,  1.0,  1.0,
+					1.0,  1.0,  1.0,
+					1.0, -1.0,  1.0,
+					-1.0, -1.0,  1.0,
+
+					-1.0,  1.0, -1.0,
+					1.0,  1.0, -1.0,
+					1.0,  1.0,  1.0,
+					1.0,  1.0,  1.0,
+					-1.0,  1.0,  1.0,
+					-1.0,  1.0, -1.0,
+
+					-1.0, -1.0, -1.0,
+					-1.0, -1.0,  1.0,
+					1.0, -1.0, -1.0,
+					1.0, -1.0, -1.0,
+					-1.0, -1.0,  1.0,
+					1.0, -1.0,  1.0
+
+
+				]
+			}
+
+		}
+	}
+}
