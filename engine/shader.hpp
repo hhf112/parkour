@@ -1,10 +1,10 @@
 #ifndef SHADER_H
 #define SHADER_H
 
+#include "src/const.hpp"
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 
-#include <format>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -18,7 +18,8 @@ namespace pkr
 class Shader
 {
   public:
-    unsigned int ID = 0;
+    RID rid = 0;
+    unsigned int glid = 0;
     Shader() = default;
 
     mutable std::unordered_map<std::string, GLint> uniformLocations;
@@ -31,28 +32,28 @@ class Shader
     Shader(Shader &shader) = delete;
     Shader(Shader &&shader)
     {
-        ID = shader.ID;
-        shader.ID = 0;
+        glid = shader.glid;
+        shader.glid = 0;
     }
 
     // assignment
     Shader &operator=(Shader &shader) = delete;
     Shader &operator=(Shader &&shader)
     {
-        ID = shader.ID;
-        shader.ID = 0;
+        glid = shader.glid;
+        shader.glid = 0;
         return *this;
     }
 
     // destructor
     ~Shader()
     {
-        glDeleteProgram(ID);
+        glDeleteProgram(glid);
     }
 
     void use() const
     {
-        glUseProgram(ID);
+        glUseProgram(glid);
     }
 
     GLint getUniformLocation(const std::string &name) const
@@ -63,7 +64,7 @@ class Shader
         }
         else
         {
-            GLint loc = glGetUniformLocation(ID, name.c_str());
+            GLint loc = glGetUniformLocation(glid, name.c_str());
 
             // if (loc < 0)
             //     std::cerr << std::format("WARNING: Shader::getUniformLocation called with {} on shader {} that does "
@@ -201,11 +202,11 @@ class Shader
         glCompileShader(fragment);
         checkCompileErrors(fragment, "FRAGMENT");
 
-        ID = glCreateProgram();
-        glAttachShader(ID, vertex);
-        glAttachShader(ID, fragment);
-        glLinkProgram(ID);
-        checkCompileErrors(ID, "PROGRAM");
+        glid = glCreateProgram();
+        glAttachShader(glid, vertex);
+        glAttachShader(glid, fragment);
+        glLinkProgram(glid);
+        checkCompileErrors(glid, "PROGRAM");
 
         glDeleteShader(vertex);
         glDeleteShader(fragment);

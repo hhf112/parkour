@@ -2,18 +2,18 @@
 #include <assimp/postprocess.h>
 
 #include "assimp/Importer.hpp"
-#include "engine/animation/rig.hpp"
-#include "engine/basic_types.hpp"
 #include "engine/3d/model.hpp"
-#include "engine/shader.hpp"
-#include "engine/importer/importer.hpp"
+#include "engine/animation/rig.hpp"
 #include "engine/assimp2glm.hpp"
+#include "engine/basic_types.hpp"
+#include "engine/importer/importer.hpp"
+#include "engine/shader.hpp"
 
 #include <iostream>
 
 namespace pkr
 {
-RiggedModel &AssimpImporter::loadRiggedModel(std::string const &path, RID id)
+RiggedModel &Importer::loadRiggedModel(std::string const &path, RID id, RID rig_id)
 {
     Assimp::Importer importer;
     importer.SetPropertyBool(AI_CONFIG_PP_PTV_KEEP_HIERARCHY, true);
@@ -23,17 +23,15 @@ RiggedModel &AssimpImporter::loadRiggedModel(std::string const &path, RID id)
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
     {
         std::cout << "ERROR::ASSIMP:: " << importer.GetErrorString() << std::endl;
-        return prims_->rigged[id];
+        return storage_->get_rigged_model(id);
     }
 
-    std::vector<Mesh<pkr::RiggedVertex>> meshes;
-    prims_->rigs[id] = Rig{.id = id};
+    processRiggedNode(scene->mRootNode, scene, storage_->get_rigged_model(id).meshes, &storage_->get_rig(rig_id));
 
-    processRiggedNode(scene->mRootNode, scene, meshes, &prims_->rigs[id]);
-    return prims_->rigged[id] = RiggedModel(meshes, &prims_->rigs[id]);
+    return storage_->get_rigged_model(id);
 }
 
-void AssimpImporter::processRiggedNode(aiNode *node, const aiScene *scene, std::vector<Mesh<pkr::RiggedVertex>> &meshes,
+void Importer::processRiggedNode(aiNode *node, const aiScene *scene, std::vector<Mesh<pkr::RiggedVertex>> &meshes,
                                  Rig *skeleton)
 {
     for (unsigned int i = 0; i < node->mNumMeshes; i++)
@@ -47,7 +45,7 @@ void AssimpImporter::processRiggedNode(aiNode *node, const aiScene *scene, std::
     }
 }
 
-Mesh<pkr::RiggedVertex> AssimpImporter::processRiggedMesh(aiMesh *mesh, const aiScene *scene, Rig *skeleton)
+Mesh<pkr::RiggedVertex> Importer::processRiggedMesh(aiMesh *mesh, const aiScene *scene, Rig *skeleton)
 {
     std::vector<pkr::RiggedVertex> vertices;
     std::vector<unsigned int> indices;
@@ -98,12 +96,11 @@ Mesh<pkr::RiggedVertex> AssimpImporter::processRiggedMesh(aiMesh *mesh, const ai
     }
 
     glm::vec4 baseColor_;
-    std::shared_ptr<pkr::Material> material = loadMaterials(mesh, scene, baseColor_, skeleton->id);
-
-    return Mesh<pkr::RiggedVertex>(std::move(vertices), std::move(indices), GL_STATIC_DRAW, material, baseColor_);
+    Material *material = loadMaterials(mesh, scene, baseColor_);
+    return Mesh(std::move(vertices), std::move(indices), GL_STATIC_DRAW, material, baseColor_);
 }
 
-void AssimpImporter::SetVertexBoneDataToDefault(pkr::RiggedVertex &vertex)
+void Importer::SetVertexBoneDataToDefault(pkr::RiggedVertex &vertex)
 {
     for (int i = 0; i < MAX_BONE_WEIGHTS; i++)
     {
@@ -112,7 +109,7 @@ void AssimpImporter::SetVertexBoneDataToDefault(pkr::RiggedVertex &vertex)
     }
 }
 
-void AssimpImporter::SetVertexBoneData(pkr::RiggedVertex &vertex, int boneID, float weight)
+void Importer::SetVertexBoneData(pkr::RiggedVertex &vertex, int boneID, float weight)
 {
     for (int i = 0; i < MAX_BONE_WEIGHTS; ++i)
     {
@@ -124,7 +121,7 @@ void AssimpImporter::SetVertexBoneData(pkr::RiggedVertex &vertex, int boneID, fl
         }
     }
 }
-void AssimpImporter::ExtractBoneWeightForVertices(std::vector<pkr::RiggedVertex> &vertices, Rig *skeleton, aiMesh *mesh,
+void Importer::ExtractBoneWeightForVertices(std::vector<pkr::RiggedVertex> &vertices, Rig *skeleton, aiMesh *mesh,
                                             const aiScene *scene)
 {
 

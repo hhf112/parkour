@@ -4,6 +4,7 @@
 namespace pkr
 {
 using RID = size_t;
+using CID = int32_t;
 
 const float dft_pheight = 180.0f;
 const float dft_fovl = 1000.0f;

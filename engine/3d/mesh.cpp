@@ -74,6 +74,7 @@ Mesh<pkr::StaticVertex>::setupMesh ()
 
     glBindVertexArray (VAO);
     glBindBuffer (GL_ARRAY_BUFFER, VBO);
+    // std::cerr << "required vertices size: " << vertices.size() << '\n';
     glBufferData (GL_ARRAY_BUFFER, vertices.size () * sizeof (pkr::StaticVertex), &vertices[0], draw_type);
 
     glBindBuffer (GL_ELEMENT_ARRAY_BUFFER, EBO);

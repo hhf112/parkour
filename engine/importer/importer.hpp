@@ -3,8 +3,8 @@
 #include <assimp/material.h>
 #include <assimp/scene.h>
 
-#include "engine/basic_types.hpp"
 #include "engine/3d/model.hpp"
+#include "engine/basic_types.hpp"
 #include "engine/storage/resources.hpp"
 
 #include <string>
@@ -12,17 +12,17 @@
 
 namespace pkr
 {
-class AssimpImporter
+class Importer
 {
   public:
-    AssimpImporter() = delete;
-    AssimpImporter(ResourceStorage *ptr)
+    Importer() = delete;
+    Importer(ResourceStorage *ptr)
     {
-        prims_ = ptr;
+        storage_ = ptr;
     }
 
     StaticModel &loadStaticModel(std::string const &path, RID ID);
-    RiggedModel &loadRiggedModel(std::string const &path, RID ID);
+    RiggedModel &loadRiggedModel(std::string const &path, RID ID, RID rig_id);
 
     unsigned int textureFromFile(const std::string &path, bool gamma = false);
     unsigned int textureFromFileRigged(const char *path, bool gamma = false);
@@ -31,7 +31,7 @@ class AssimpImporter
                                              const unsigned char *data, int width, int height, uint8_t channels);
 
   private:
-    ResourceStorage *prims_;
+    ResourceStorage *storage_;
     std::string curDir;
 
     // static
@@ -49,7 +49,7 @@ class AssimpImporter
                                       const aiScene *scene);
 
     // textures
-    std::shared_ptr<pkr::Material> loadMaterials(aiMesh *mesh, const aiScene *scene, glm::vec4 &baseColor, RID id);
+    Material *loadMaterials(aiMesh *mesh, const aiScene *scene, glm::vec4 &baseColor);
     pkr::Texture *loadMaterialTextures(const aiScene *scene, aiMaterial *mat, aiTextureType type,
                                        pkr::Texture::Type typeName);
     unsigned int textureFromEmbedding(const aiScene *scene, unsigned int index);

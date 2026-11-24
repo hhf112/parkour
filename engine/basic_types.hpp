@@ -1,6 +1,6 @@
 #pragma once
-#include "src/const.hpp"
 #include "engine/shader.hpp"
+#include "src/const.hpp"
 
 #include <assimp/scene.h>
 #include <glm/glm.hpp>
@@ -15,25 +15,42 @@ namespace pkr
 class StaticModel;
 class RiggedModel;
 
-struct IDManager
+class RIDManager
 {
-    IDManager() = delete;
-    static std::unordered_map<std::string, RID> ids;
-    static bool exists(const std::string &str)
+  public:
+    RIDManager() = default;
+    RIDManager(const RIDManager &) = delete;
+    RIDManager &operator=(const RIDManager &) = delete;
+
+    bool exists(const std::string &str)
     {
-        return ids.contains(str);
+        return str2rid.contains(str);
     }
-    static RID get_id(const std::string &str)
+
+    RID get(const std::string &str)
     {
-        static RID curid = 0;
-        return ids[str] = curid++;
+        if (str2rid.contains(str))
+            return str2rid[str];
+        else
+            return str2rid[str] = curid++;
     }
+
+    void duplicate(const std::string &str1, const std::string &str2)
+    {
+        if (!str2rid.contains(str2))
+            return;
+        str2rid[str1] = str2rid[str2];
+    }
+
+  private:
+    std::unordered_map<std::string, RID> str2rid;
+	RID curid = 1;
 };
 
-struct Context
+struct RenderContext
 {
     Shader *shader = nullptr;
-    Shader *lineShader = nullptr;
+    Shader *hb_shader = nullptr;
     GLenum format = GL_TRIANGLES;
     bool showBoundaries = false;
     std::unordered_map<std::string, UniformType> uniforms;

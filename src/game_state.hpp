@@ -1,4 +1,5 @@
 #pragma once
+#include "engine/basic_types.hpp"
 #include "src/const.hpp"
 #include "src/actor/actor.hpp"
 #include "engine/3d/model.hpp"
@@ -74,7 +75,8 @@ class GameState
 
     Renderer renderer;
     ResourceStorage resources;
-    ActorStorage actors;
+    EntityRecord actors;
+	RIDManager rids;
 
     GLenum mv_keybinds[mvmt::COUNT];
     int32_t kpressed = 0;

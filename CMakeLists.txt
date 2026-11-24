@@ -12,6 +12,8 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/src/*.c"
     "${CMAKE_SOURCE_DIR}/engine/*.cpp"
     "${CMAKE_SOURCE_DIR}/engine/*.c"
+    "${CMAKE_SOURCE_DIR}/third_party/*.c"
+    "${CMAKE_SOURCE_DIR}/third_party/*.cpp"
 )
 
 add_executable(Parkour

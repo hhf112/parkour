@@ -1,11 +1,11 @@
 #include "engine/storage/resources.hpp"
+#include "engine/3d/model.hpp"
 #include "engine/animation/animation.hpp"
 #include "engine/animation/animator.hpp"
 #include "engine/basic_types.hpp"
-#include "engine/shader.hpp"
-#include "engine/3d/model.hpp"
 #include "engine/importer/importer.hpp"
 #include "engine/json2glm.hpp"
+#include "engine/shader.hpp"
 #include "engine/util.hpp"
 
 #include <cstdlib>
@@ -36,16 +36,15 @@ void ResourceJSONParser::loadFromJSON(const std::string &path)
         }
 
         loadShaders(json["shaders"]);
-        loadModels(json["prims_->statics"]);
-        loadMeshes(json["prims_->meshes"]);
-        loadTextures(json["prims_->textures"]);
+        loadModels(json["models"]);
+        loadMeshes(json["meshes"]);
+        loadTextures(json["textures"]);
     }
     catch (nlohmann::json::exception &e)
     {
         std::cerr << "ResourceManasger: " << e.what() << '\n';
         std::exit(1);
     }
-    writeMetadata(path.substr(0, path.find_last_of("/\\") + 1));
 }
 
 void ResourceJSONParser::loadShaders(nlohmann::json &json_arr)
@@ -53,87 +52,93 @@ void ResourceJSONParser::loadShaders(nlohmann::json &json_arr)
     if (!json_arr.is_array())
         return;
 
-    if (json_arr.size() < 3)
-        ER_IVJ(curp_)
-
-    for (auto start = json_arr.begin(), end = json_arr.end(); start != end; start = next(start, 3))
+    for (auto &s_j : json_arr)
     {
-        if (!start->is_null())
+        if (s_j["id"].is_string() && s_j["vert"].is_string() && s_j["frag"].is_string())
         {
-            if (!start->is_string())
-                ER_IVJ(curp_)
+            std::string vertex = s_j["vert"].get<std::string>(), fragment = s_j["frag"].get<std::string>(),
+                        sd_name = s_j["id"].get<std::string>();
 
-            // vertex and fragment shader required
-            if (!next(start)->is_string() || !next(start, 2)->is_string())
-                continue;
-
-            std::string shader_name = start->get<std::string>();
-            std::string vert = next(start)->get<std::string>();
-            std::string frag = next(start, 2)->get<std::string>();
-
-            shaders.insert(std::make_pair(shader_name, Shader(vert.data(), frag.data())));
+            // std::cerr << std::filesystem::absolute(vertex) << ',' << std::filesystem::absolute(fragment) << '\n';
+            RID id = rids_->get("Sdr__" + sd_name);
+            storage_->shaders[id] = Shader(vertex.data(), fragment.data());
+            storage_->shaders[id].rid = id;
         }
     }
 }
 
-void ResourceJSONParser::loadModels(nlohmann::json &json_obj)
+void ResourceJSONParser::loadModels(nlohmann::json &json_arr)
 {
-    AssimpImporter loader(prims_);
-    if (!json_obj.is_object())
-        return;
-
-    for (auto &[name, data] : json_obj.items())
+    if (json_arr.is_array())
     {
-        if (!data["type"].is_string() || !data["path"].is_string())
-            ER_IVJ(curp_)
-
-        std::string type = data["type"].get<std::string>();
-        std::string path = data["path"].get<std::string>();
-
-        if (!m_rids->exists(name))
+        Importer loader(storage_);
+        for (auto &mdl_j : json_arr)
         {
-			RID id = m_rids->get(name);
-            if (type == "static")
+            if (mdl_j["id"].is_string() && mdl_j["path"].is_string())
             {
-                loader.loadStaticModel(path, id);
-            }
-            else if (type == "skinned")
-            {
-                loader.loadRiggedModel(path, id);
-
-                if (data["animations"].is_object())
+                std::string mdl_name = mdl_j["id"].get<std::string>();
+                std::string type = mdl_j["type"].is_string() ? mdl_j["type"].get<std::string>() : "static";
+                std::string path = mdl_j["path"].get<std::string>();
+                if (!rids_->exists(path))
                 {
-                    auto &cyclesm = prims_->rigs[id].cycles;
-                    for (auto &[cycname, cyc_j] : data["animations"].items())
+                    RID id = rids_->get(path);
+                    if (type == "static")
                     {
-                        if (!cyc_j.is_object())
-                            continue;
+                        if (rids_->exists("StMdl" + mdl_name))
+                            std::cerr << "warning: duplicate model name found for " << mdl_name
+                                      << ". model data has been overwritten.\n";
+                        rids_->duplicate("StMdl__" + mdl_name, path);
+                        loader.loadStaticModel(path, id);
+                    }
+                    else if (type == "skinned")
+                    {
+                        if (rids_->exists("RgMdl__" + mdl_name))
+                            std::cerr << "warning: duplicate model name found for " << mdl_name
+                                      << ". model data has been overwritten.\n";
+                        rids_->duplicate("RgMdl__" + mdl_name, path);
 
-                        if (!cyc_j["nodes"].is_array())
-                            continue;
+                        RID rig_rid = rids_->get("RgMdl__" + mdl_name + ".rig");
+                        loader.loadRiggedModel(path, id, rig_rid);
 
-                        AnimNode *prev = new AnimNode();
-                        AnimNode *root = prev;
-                        for (auto &node_j : cyc_j["nodes"])
+                        if (mdl_j["animations"].is_object())
                         {
-                            if (!node_j["path"].is_string())
-                                continue;
-                            auto &loop_j = node_j["loop"];
-                            auto &interrupt_j = node_j["interrupt"];
+                            Rig *rig = &storage_->get_rig(rig_rid);
+                            auto &c = rig->cycles;
+                            for (auto &[c_name, c_j] : mdl_j["animations"].items())
+                            {
+                                if (c_j.is_object() && c_j["nodes"].is_array())
+                                {
+                                    AnimCycle *c = rig->newCycle(c_name);
+                                    AnimNode *n = new AnimNode();
+                                    c->root = n;
+                                    for (auto &n_j : c_j["nodes"])
+                                    {
+                                        if (n_j["path"].is_string())
+                                        {
+                                            std::string anim_path = n_j["path"].get<std::string>();
+                                            if (!rids_->exists(anim_path))
+                                            {
+                                                RID anim_rid = rids_->get(anim_path);
+                                                storage_->animations[anim_rid] = Animation(path, rig, anim_rid);
+                                            }
+                                            n->anim = &storage_->animations[rids_->get(anim_path)];
+                                            if (n_j["loop"].is_boolean())
+                                                n->loop = n_j["loop"].get<boolean>();
+                                            if (n_j["interrupt"].is_boolean())
+                                                n->interrupt = n_j["interrupt"].get<boolean>();
 
-                            if (!animations.contains(path))
-                                animations[path] = Animation(path, &rigs[modname]);
-                            bool loop = loop_j.is_boolean() ? loop_j.get<boolean>() : true;
-                            bool interrupt = interrupt_j.is_boolean() ? interrupt_j.get<boolean>() : true;
+                                            n->next = new AnimNode();
+                                            n = n->next;
+                                        }
+                                    }
 
-                            prev->next = new AnimNode(&animations[path], nullptr);
-                            prev = prev->next;
+                                    if (c_j["loop"].is_boolean())
+                                        c->loop = c_j["loop"].get<boolean>();
+                                    if (c_j["interrupt"].is_boolean())
+                                        c->interrupt = c_j["interrupt"].get<boolean>();
+                                }
+                            }
                         }
-
-                        bool loop = cyc_j["loop"].is_boolean() ? cyc_j["loop"].get<bool>() : true;
-                        bool interrupt = cyc_j["interrupt"].is_boolean() ? cyc_j["interrupt"].get<bool>() : true;
-
-                        cyclesm[cycname] = AnimCycle(root->next, loop, interrupt);
                     }
                 }
             }
@@ -141,33 +146,31 @@ void ResourceJSONParser::loadModels(nlohmann::json &json_obj)
     }
 }
 
-void ResourceJSONParser::loadMeshes(nlohmann::json &json_obj)
+void ResourceJSONParser::loadMeshes(nlohmann::json &json_arr)
 {
-    if (!json_obj.is_object())
-        return;
 
-    if (json_obj.is_object())
+    if (json_arr.is_array())
     {
-        for (auto &[meshname, data] : json_obj.items())
+        for (auto &ms_j : json_arr)
         {
+            std::string ms_name = ms_j["id"].get<std::string>();
+            RID id = rids_->get("StMdl__" + ms_name);
 
             std::vector<pkr::StaticVertex> vertices;
-            if (data["vertices"].is_object())
+            if (ms_j["vertices"].is_object())
             {
-
-                auto &v_j = data["vertices"];
-                std::vector<glm::vec3> &&positions = json2glm::vecvec3(v_j["positions"]);
-                std::vector<glm::vec3> &&normals = json2glm::vecvec3(v_j["normals"]);
-                std::vector<glm::vec3> &&tangents = json2glm::vecvec3(v_j["tangents"]);
-                std::vector<glm::vec3> &&bitangents = json2glm::vecvec3(v_j["bitangents"]);
+                auto &v_j = ms_j["vertices"];
+                std::vector<glm::vec3> &&positions = json2glm::vecvec3(v_j["positions"]),
+                                       &&normals = json2glm::vecvec3(v_j["normals"]),
+                                       &&tangents = json2glm::vecvec3(v_j["tangents"]),
+                                       &&bitangents = json2glm::vecvec3(v_j["bitangents"]);
                 std::vector<glm::vec2> &&texcoords = json2glm::vecvec2(v_j["texcoords"]);
                 std::vector<glm::vec4> &&colors = json2glm::vecvec4(v_j["colors"]);
 
                 pkr::StaticVertex vertex;
                 for (int vertexIndex = 0; vertexIndex < positions.size(); vertexIndex++)
                 {
-                    if (vertexIndex < positions.size())
-                        vertex.Position = positions[vertexIndex];
+                    vertex.Position = positions[vertexIndex];
                     if (vertexIndex < normals.size())
                         vertex.Normal = normals[vertexIndex];
                     if (vertexIndex < tangents.size())
@@ -184,47 +187,53 @@ void ResourceJSONParser::loadMeshes(nlohmann::json &json_obj)
             }
 
             std::vector<unsigned int> indices;
-            if (data["indices"].is_array())
-                indices = data["indices"].get<std::vector<unsigned int>>();
-
-            AssimpImporter loader(prims_);
-            std::shared_ptr<pkr::Material> material = nullptr;
-            if (data["prims_->materials"].is_object())
+            if (ms_j["indices"].is_array())
+                indices = std::move(ms_j["indices"].get<std::vector<unsigned int>>());
+            else
             {
-                material = std::make_shared<pkr::Material>();
-                auto &materials_j = data["prims_->materials"];
-                for (auto &[type, path] : materials_j.items())
+                indices.resize(vertices.size());
+                for (int i = 0; i < vertices.size(); i++)
+                    indices[i] = i;
+            }
+
+            pkr::Importer loader(storage_);
+            Material *mt = nullptr;
+            if (ms_j["materials"].is_object())
+            {
+                mt = new Material();
+                auto &mt_j = ms_j["materials"];
+                for (auto &[mt_type, mt_path_j] : mt_j.items())
                 {
-                    if (!path.is_string())
+                    if (!mt_path_j.is_string())
                         continue;
-                    std::string path_str = path.get<std::string>();
+                    std::string mt_path = mt_path_j.get<std::string>();
                     pkr::Texture *ptr;
-                    if (!prims_->textures.contains(path_str))
+                    if (!storage_->textures.contains(mt_path))
                     {
 
-                        prims_->textures[path].type = pkr::util::StrToTexType(type);
-                        if (prims_->textures[path].type == pkr::Texture::Type::CUBEMAP)
+                        storage_->textures[mt_path].type = pkr::util::StrToTexType(mt_type);
+                        if (storage_->textures[mt_path].type == pkr::Texture::Type::CUBEMAP)
                         {
-                            prims_->textures[path].id = loader.loadCubeMapFromFile(path_str);
+                            storage_->textures[mt_path].id = loader.loadCubeMapFromFile(mt_path);
                         }
                         else
-                            prims_->textures[path].id = loader.textureFromFile(path_str);
-                        prims_->textures[path].path = path_str;
+                            storage_->textures[mt_path].id = loader.textureFromFile(mt_path);
+                        storage_->textures[mt_path].path = mt_path;
                     }
 
-                    switch (prims_->textures[path].type)
+                    switch (storage_->textures[mt_path].type)
                     {
                     case pkr::Texture::Type::DIFFUSE:
-                        material->diffuseMap = &prims_->textures[path];
+                        mt->diffuseMap = &storage_->textures[mt_path];
                         break;
                     case pkr::Texture::Type::SPECULAR:
-                        material->specularMap = &prims_->textures[path];
+                        mt->specularMap = &storage_->textures[mt_path];
                         break;
                     case pkr::Texture::Type::CUBEMAP:
-                        material->cubeMap = &prims_->textures[path];
+                        mt->cubeMap = &storage_->textures[mt_path];
                         break;
                     case pkr::Texture::Type::NORMAL:
-                        material->normalMap = &prims_->textures[path];
+                        mt->normalMap = &storage_->textures[mt_path];
                         break;
                     default:
                         break;
@@ -232,51 +241,13 @@ void ResourceJSONParser::loadMeshes(nlohmann::json &json_obj)
                 }
             }
 
-            if (material)
-                prims_->materials.push_back(std::move(material));
-            prims_->meshes[meshname] = Mesh<pkr::StaticVertex>(std::move(vertices), std::move(indices), GL_STATIC_DRAW,
-                                                       prims_->materials[prims_->materials.size() - 1]);
-            prims_->statics[meshname + "Model"] = StaticModel({prims_->meshes[meshname]});
-            prims_->statics[meshname + "Model"].calcBounds();
+            storage_->get_static_model(id).meshes.push_back(
+                Mesh(std::move(vertices), std::move(indices), GL_STATIC_DRAW, mt));
         }
     }
 }
 
+/* will do when needed */
 void ResourceJSONParser::loadTextures(nlohmann::json &j, std::vector<pkr::Texture> *texturePack) {}
 
-void ResourceJSONParser::writeMetadata(const std::string &directory)
-
-{
-    std::string path = directory + "/metadeta.json";
-    std::fstream metadetaJSON{path, std::ios::out};
-
-    std::string contents = "{";
-
-    for (const auto &[name, model] : prims_->statics)
-    {
-        const auto &bounds = model.getBounds();
-        auto min = bounds.Min;
-        auto max = bounds.Max;
-        auto center = bounds.Center;
-
-        contents += std::format(R"(
-	"{}": {{
-		"min": [{}, {}, {}],
-		"max": [{}, {}, {}],
-		"center": [{}, {}, {}],
-		"height": {},
-		"width": {},
-		"depth": {}
-	}},)",
-                                name, min.x, min.y, min.z, max.x, max.y, max.z, center.x, center.y, center.z,
-                                bounds.getHeight(), bounds.getWidth(), bounds.getDepth());
-    }
-    std::size_t last_comma_pos = contents.find_last_of(',');
-    if (last_comma_pos != std::string::npos)
-    {
-        contents.erase(last_comma_pos, 1);
-    }
-    contents += "\r\n}";
-    metadetaJSON.write(contents.data(), contents.size());
-}
 } // namespace pkr

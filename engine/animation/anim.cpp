@@ -1,3 +1,5 @@
+#include "assimp/Importer.hpp"
+#include "assimp/postprocess.h"
 #include "engine/animation/animator.hpp"
 #include "engine/animation/rig.hpp"
 #include "engine/importer/importer.hpp"
@@ -53,10 +55,10 @@ Bone *Animation::findBone(const std::string &name)
         return &(*iter);
 }
 
-Animation::Animation(const std::string &animationPath, Rig *skeleton, std::string name)
+Animation::Animation(const std::string &animationPath, Rig *skeleton, RID rid) : rig_{skeleton}, id{rid}
 {
     rig_ = skeleton;
-    AssimpImporter importer;
+    Assimp::Importer importer;
     const aiScene *scene = importer.ReadFile(animationPath, aiProcess_Triangulate);
     assert(scene && scene->mRootNode);
 

@@ -1,4 +1,5 @@
 // #define DEBUG
+#include "engine/basic_types.hpp"
 #include "src/actor/actor_storage.hpp"
 
 #include <GLFW/glfw3.h>
@@ -24,20 +25,21 @@ float lastFrame = 0.0f;
 int main()
 {
     pkr::GameState game;
-    game.actors.mResources = &game.resources;
+    game.actors.storage_ = &game.resources;
 
     GLFWwindow *window = pkr::engineInitWithWindow(game.ScreenWidth, game.ScreenHeight);
     glfwSetWindowUserPointer(window, &game);
     glViewport(0, 0, game.ScreenWidth, game.ScreenHeight);
 
-    game.resources.loadFromJSON("./levels/resource.json");
+	pkr::ResourceJSONParser res_parser (&game.resources, &game.rids);
+	res_parser.loadFromJSON("./levels/resource.json");
     glCheckError();
 
-    pkr::PrefabJSONParser actorsj(&game.resources, &game.actors);
+    pkr::PrefabJSONParser actorsj(&game.resources, &game.actors, &game.rids);
     actorsj.loadEntitiesFromJSON("./levels/prefab.json");
     glCheckError();
 
-    game.currentSubject = &game.actors.riggedActors["player"];
+    game.currentSubject = &game.actors.rigged_actors["player"];
     game.currentCamera = &game.currentSubject->camera;
     game.renderer.projection = game.GetProjectionMatrice();
     glm::mat4 view = game.currentCamera->GetViewMatrix();
@@ -49,7 +51,7 @@ int main()
             shader.use();
             if (game.currentCamera)
                 shader.setUniform("viewPos", game.currentCamera->pos);
-            shader.setUniform("light.position", game.actors.staticActors["light"].pos);
+            shader.setUniform("light.position", game.actors.static_actors["light"].pos);
             shader.setUniform("light.diffuse", glm::vec3(1.0f));
             shader.setUniform("light.ambient", glm::vec3(1.0f));
             shader.setUniform("light.specular", glm::vec3(1.0f));
@@ -59,7 +61,7 @@ int main()
         }
     }
 
-    game.actors.riggedActors["player"].ropts.showBoundaries = false;
+    game.actors.rigged_actors["player"].ropts.showBoundaries = false;
 
     while (!glfwWindowShouldClose(window))
     {
@@ -87,16 +89,16 @@ int main()
         glLineWidth(10.0f);
 
         glDepthMask(GL_FALSE);
-        game.renderer.Draw(game.actors.staticActors["skybox"]);
+        game.renderer.Draw(game.actors.static_actors["skybox"]);
         glDepthMask(GL_TRUE);
 
-        game.renderer.Draw(game.actors.riggedActors["player"]);
+        game.renderer.Draw(game.actors.rigged_actors["player"]);
 
-        game.renderer.Draw(game.actors.staticActors["light"]);
+        game.renderer.Draw(game.actors.static_actors["light"]);
 
-        game.renderer.Draw(game.actors.staticActors["axes"]);
+        game.renderer.Draw(game.actors.static_actors["axes"]);
 
-        game.renderer.Draw(game.actors.staticActors["quad"]);
+        game.renderer.Draw(game.actors.static_actors["quad"]);
 
         glfwSwapBuffers(window);
         game.keyboard.reset_keyboard();

@@ -1,16 +1,17 @@
 #pragma once
+#include "engine/3d/mesh.hpp"
 #include "engine/animation/animation.hpp"
 #include "engine/animation/animator.hpp"
 #include "engine/basic_types.hpp"
-#include "src/const.hpp"
 #include "engine/hitbox.hpp"
-#include "engine/3d/mesh.hpp"
+#include "src/const.hpp"
 
 #include <map>
 #include <vector>
 
 namespace pkr
 {
+using CID = int32_t;
 
 struct Rig
 {
@@ -18,11 +19,27 @@ struct Rig
     std::map<std::string, Bone> bones;
     std::vector<Mesh<StaticVertex>> bind_vhb;
     std::vector<Mesh<StaticVertex>> posed_vhb;
-    std::unordered_map<RID, Animation> anims;
-    std::unordered_map<RID, AnimCycle> cycles;
+    std::unordered_map<std::string, CID> str2cid;
+    std::unordered_map<CID, AnimCycle> cycles;
     Hitbox bounds;
-    RID id;
     int bone_cnt = 0;
+    CID new_cid = 0;
+    RID rid;
+
+	Rig() = default;
+    Rig(RID id) : rid{id} {}
+
+    AnimCycle *newCycle(const std::string &name)
+    {
+        str2cid[name] = new_cid;
+        cycles[str2cid[name]] = AnimCycle{.id = new_cid};
+        ++new_cid;
+        return &cycles[str2cid[name]];
+    }
+
+	 bool cycle_exists(const std::string& str){
+		return str2cid.contains(str);
+	}
 
     void calcVHBBounds(std::vector<Mesh<StaticVertex>> vhb)
     {
@@ -49,7 +66,6 @@ struct Rig
     {
         return this->bone_cnt;
     }
-
 };
 
 } // namespace pkr

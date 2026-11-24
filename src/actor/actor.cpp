@@ -10,7 +10,7 @@ namespace pkr
 {
 
 template <>
-Actor<StaticModel>::Actor(StaticModel *asset, pkr::Context opts, glm::vec3 pos_, glm::vec3 rot_, glm::vec3 scale_, AnimCycle* dftanim)
+Actor<StaticModel>::Actor(StaticModel *asset, pkr::RenderContext opts, glm::vec3 pos_, glm::vec3 rot_, glm::vec3 scale_, AnimCycle* dftanim)
 
     : m_model{asset}, m_bounds{asset->getBounds()}, ropts{std::move(opts)}, pos{pos_}, yaw{rot_.x}, pitch{rot_.y},
       roll{rot_.z}, scale{scale_}
@@ -21,7 +21,7 @@ Actor<StaticModel>::Actor(StaticModel *asset, pkr::Context opts, glm::vec3 pos_,
 }
 
 template <>
-Actor<RiggedModel>::Actor(RiggedModel *asset, pkr::Context opts, glm::vec3 pos_, glm::vec3 rot_, glm::vec3 scale_,
+Actor<RiggedModel>::Actor(RiggedModel *asset, pkr::RenderContext opts, glm::vec3 pos_, glm::vec3 rot_, glm::vec3 scale_,
                           AnimCycle *dftanim)
 
     : m_model{asset}, m_bounds{asset->getBounds()}, ropts{std::move(opts)}, pos{pos_}, yaw{rot_.x}, pitch{rot_.y},
@@ -34,13 +34,16 @@ Actor<RiggedModel>::Actor(RiggedModel *asset, pkr::Context opts, glm::vec3 pos_,
 
 template <> void Actor<RiggedModel>::useMvmtKey(glm::vec3 dir, float dt)
 {
+	assert(this->m_model->rig->str2cid.contains("run_forward"));
+	CID run = this->m_model->rig->str2cid["run_forward"];
+
     using pkr::mvmt;
     float v = speed * dt;
 
     switch (static_cast<int32_t>(dir.y))
     {
     case 0:
-        animator->playCycle(&this->m_model->animcycles["run"]);
+        animator->playCycle(&this->m_model->rig->cycles[run]);
 
         turnFace(dir);
         translate(dir * v);

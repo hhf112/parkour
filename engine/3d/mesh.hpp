@@ -4,7 +4,7 @@
 #include <engine/shader.hpp>
 #include <engine/util.hpp>
 
-#include <glad/glad.h> // holds all OpenGL type declarations
+#include <glad/glad.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -26,14 +26,15 @@ template <typename VertType> class Mesh
     std::vector<unsigned int> indices;
     std::vector<float> instanceBufferData;
     glm::vec4 baseColor{glm::vec4(1.0f)};
-    std::shared_ptr<Material> material = nullptr;
+    Material* material = nullptr;
     unsigned int VAO;
 
     // constructor
     Mesh() = default;
     Mesh(std::vector<VertType> _vertices, std::vector<unsigned int> _indices = {}, GLenum draw = GL_STATIC_DRAW,
-         std::shared_ptr<Material> _material = nullptr, glm::vec4 baseColor_ = glm::vec4(1.0f))
-        : vertices{std::move(_vertices)}, indices{std::move(_indices)}, material{_material}, baseColor{baseColor_}, draw_type{draw}
+         Material *_material = nullptr, glm::vec4 baseColor_ = glm::vec4(1.0f))
+        : vertices{std::move(_vertices)}, indices{std::move(_indices)}, material{_material}, baseColor{baseColor_},
+          draw_type{draw}
     {
         if (!indices.size())
         {
@@ -51,7 +52,7 @@ template <typename VertType> class Mesh
         shader.use();
         if (material)
         {
-            Texture **textures = reinterpret_cast<Texture **>(material.get());
+            Texture **textures = reinterpret_cast<Texture **>(material);
 
             for (int idx = 0; idx < 4; idx++)
             {
@@ -98,10 +99,16 @@ template <typename VertType> class Mesh
         glCheckError();
     }
 
+    void updateVertices()
+    {
+        glBindBuffer(GL_ARRAY_BUFFER, VBO);
+        glBufferSubData(GL_ARRAY_BUFFER, 0, vertices.size() * sizeof(pkr::StaticVertex), vertices.data());
+    }
+
   private:
     // render data
     unsigned int EBO, instanceBuffer;
-	GLenum draw_type = GL_STATIC_DRAW;
+    GLenum draw_type = GL_STATIC_DRAW;
     void setupMesh();
 
     // initializes all the buffer objects/arrays

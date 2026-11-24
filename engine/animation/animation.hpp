@@ -29,7 +29,7 @@ class Animation
     RID id;
     Animation() = default;
 
-    Animation(const std::string &animationPath, Rig *skeleton, std::string name = std::string());
+    Animation(const std::string &animationPath, Rig *skeleton, RID rid);
 
     ~Animation() {}
 

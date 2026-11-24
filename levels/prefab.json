@@ -1,18 +1,18 @@
 {
 	"player": {
 		"type": "skinned",
-		"model": "girl",
+		"model": "model1",
 		"position": [0.0, 0.0, 0.0],
 		"scale": [1, 1, 1],
 		"rotation": [0.0, 0.0, 0.0],
 		"render_opts": {
 			"shader": "bone",
-			"lineShader": "line"
+			"hb_shader": "line"
 		}
 	},
 	"axes": {
-		"type": "skeletal",
-		"model": "axesModel",
+		"type": "static",
+		"model": "axes",
 		"position": [0.0, 10.0, 0.0],
 		"render_opts": {
 			"shader": "solid",
@@ -20,23 +20,23 @@
 		}
 	},
 	"quad": {
-		"type": "skeletal",
-		"model": "quadModel",
+		"type": "static",
+		"model": "quad",
 		"scale": [1200.0, 1200.0, 1200.0],
 		"render_opts": {
 			"shader": "default"
 		}
 	},
 	"skybox": {
-		"type": "skeletal",
-		"model": "skyboxModel",
+		"type": "static",
+		"model": "skybox",
 		"render_opts": {
 			"shader": "skybox"
 		}
 	}, 
 	"light": {
-		"type": "skeletal",
-		"model": "lightModel",
+		"type": "static",
+		"model": "light",
 		"position": [0.0, 600.0, 0.0],
 		"render_opts": {
 			"shader": "lightbox"

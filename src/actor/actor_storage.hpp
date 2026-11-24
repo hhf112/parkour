@@ -1,21 +1,22 @@
 
 #pragma once
-#include "nlohmann/json.hpp"
 #include "engine/basic_types.hpp"
-#include "src/actor/actor.hpp"
+#include "engine/json2glm.hpp"
 #include "engine/storage/resources.hpp"
+#include "nlohmann/json.hpp"
+#include "src/actor/actor.hpp"
 
 #include <fstream>
 #include <iostream>
 #include <string>
 
-#define ER_IVJ(KEY)                                                                                                    \
+#define return__json_format(KEY)                                                                                       \
     {                                                                                                                  \
         std::cerr << "ERROR:: invalid json format for " << (KEY) << '\n';                                              \
         return;                                                                                                        \
     }
 
-#define ER_RNF                                                                                                         \
+#define return__asset_not_loaded                                                                                       \
     {                                                                                                                  \
         std::cerr << "ERROR:prefab: mention all resources in resources.json in the same "                              \
                      "directory as entities.json\n";                                                                   \
@@ -24,22 +25,26 @@
 
 namespace pkr
 {
-class ActorStorage
+class EntityRecord
 {
   public:
-    ResourceStorage *mResources;
-    std::unordered_map<std::string, Actor<RiggedModel>> riggedActors;
-    std::unordered_map<std::string, Actor<StaticModel>> staticActors;
+    ResourceStorage *storage_;
+    std::unordered_map<std::string, Actor<RiggedModel>> rigged_actors;
+    std::unordered_map<std::string, Actor<StaticModel>> static_actors;
     std::unordered_map<std::string, GLenum> render_formats{{"triangle", GL_TRIANGLES}, {"line", GL_LINES}};
 };
 
 struct PrefabJSONParser
 {
-    ResourceStorage *mResources;
-    ActorStorage *actors;
+    ResourceStorage *storage_;
+    EntityRecord *actors;
+    RIDManager *rids_;
 
-	// constructor
-	PrefabJSONParser(ResourceStorage* ptr, ActorStorage* actors_): mResources{ptr}, actors{actors_}{}
+    // constructor
+    PrefabJSONParser(ResourceStorage *ptr, EntityRecord *actors_, RIDManager *rids)
+        : storage_{ptr}, actors{actors_}, rids_{rids}
+    {
+    }
 
     void loadEntitiesFromJSON(const std::string &path)
     {
@@ -59,103 +64,86 @@ struct PrefabJSONParser
             return;
         }
 
-        for (auto &[name, data] : file_j.items())
+        for (auto &[a_name, a_j] : file_j.items())
         {
-            if (!data["type"].is_string())
-                ER_IVJ("type");
-
-            std::string type = data["type"].get<std::string>();
-
-            glm::vec3 position{0.0f};
-            glm::vec3 scale{1.0f};
-            glm::vec3 rotation{0.0f};
-            glm::mat4 localTfm;
-            std::string model_name = name;
-
-            if (data["position"].is_array())
+            if (a_j["type"].is_string())
             {
-                std::vector<float> &&floats = data["position"].get<std::vector<float>>();
-                if (floats.size() < 3 || floats.size() > 3)
-                    ER_IVJ("position")
 
-                position = glm::vec3(floats[0], floats[1], floats[2]);
-            }
+                std::string type = a_j["type"].get<std::string>();
 
-            if (data["scale"].is_array())
-            {
-                std::vector<float> &&floats = data["scale"].get<std::vector<float>>();
+                glm::vec3 position(0.f);
+                if (a_j["position"].is_array())
+                    position = json2glm::vec3(a_j["position"]);
+                glm::vec3 rotation(0.f);
+                if (a_j["rotation"].is_array())
+                    rotation = json2glm::vec3(a_j["rotation"]);
+                glm::vec3 scale(1.f);
+                if (a_j["scale"].is_array())
+                    scale = json2glm::vec3(a_j["scale"]);
 
-                if (floats.size() < 3 || floats.size() > 3)
-                    ER_IVJ("scale")
-                scale = glm::vec3(floats[0], floats[1], floats[2]);
-            }
-
-            if (data["rotation"].is_array())
-            {
-                std::vector<float> &&floats = data["rotation"].get<std::vector<float>>();
-
-                if (floats.size() < 3 || floats.size() > 3)
-                    ER_IVJ("rotation")
-                rotation = glm::vec3(floats[0], floats[1], floats[2]);
-            }
-
-            pkr::Context opts;
-            if (data["render_opts"].is_object())
-            {
-                auto &ropts = data["render_opts"];
-                if (ropts["shader"].is_string())
+                pkr::RenderContext opts;
+                if (a_j["render_opts"].is_object())
                 {
-                    std::string shader = ropts["shader"].get<std::string>();
-                    if (!mResources->shaders.contains(shader))
-                        ER_RNF
+                    auto &ropts = a_j["render_opts"];
+                    if (ropts["shader"].is_string())
+                    {
+                        std::string sdr_name = ropts["shader"].get<std::string>();
+                        if (!rids_->exists("Sdr__" + sdr_name))
+                            return__asset_not_loaded
 
-                    opts.shader = &mResources->shaders[shader];
+                                opts.shader = &storage_->shaders[rids_->get(sdr_name)];
+                    }
+
+                    if (ropts["hb_shader"].is_string())
+                    {
+                        std::string sdr_name = ropts["hb_shader"].get<std::string>();
+                        if (!rids_->exists("Sdr__" + sdr_name))
+                            return__asset_not_loaded
+
+                                opts.hb_shader = &storage_->shaders[rids_->get(sdr_name)];
+                    }
+
+                    if (ropts["format"].is_string())
+                    {
+                        std::string format = ropts["format"].get<std::string>();
+                        if (actors->render_formats.count(format))
+                            opts.format = actors->render_formats[format];
+                        else
+                            return__json_format("format")
+                    }
                 }
                 else
-                    ER_IVJ("shader")
-
-                if (ropts["format"].is_string())
                 {
-                    std::string format = ropts["format"].get<std::string>();
-                    if (actors->render_formats.count(format))
-                        opts.format = actors->render_formats[format];
+                    std::cerr << "WARNING: render_opts not provided for " << a_name << '\n';
+                    return;
+                }
+
+                if (a_j["model"].is_string())
+                {
+
+                    std::string md_name = a_j["model"].get<std::string>();
+                    if (type == "static")
+                    {
+
+                        RID id = rids_->get("StMdl__" + md_name);
+                        if (!storage_->static_model_exists(id))
+                            return__asset_not_loaded
+
+                                actors->static_actors[a_name] = Actor<StaticModel>(
+                                &storage_->get_static_model(id), std::move(opts), position, rotation, scale);
+                    }
+                    else if (type == "skinned")
+                    {
+
+                        RID id = rids_->get("RgMdl__" + md_name);
+                        if (!storage_->rigged_model_exists(id))
+                            return__asset_not_loaded
+
+						actors->rigged_actors[a_name] = Actor<RiggedModel>(
+						&storage_->get_rigged_model(id), std::move(opts), position, rotation, scale);
+                    }
                     else
-                        ER_IVJ("format")
-                }
-
-                if (ropts["lineShader"].is_string())
-                {
-                    std::string shader = ropts["lineShader"].get<std::string>();
-                    if (!mResources->shaders.contains(shader))
-                        ER_RNF
-
-                    opts.lineShader = &mResources->shaders[shader];
-                }
-            }
-            else
-            {
-                std::cerr << "entities.json:renderopts required\n";
-                return;
-            }
-
-            if (data["model"].is_string())
-            {
-
-                model_name = data["model"].get<std::string>();
-                if (type == "skeletal")
-                {
-                    if (!mResources->statics.count(model_name))
-                        ER_RNF
-                    actors->staticActors[name] =
-                        Actor<StaticModel>(&mResources->models[model_name], std::move(opts), position, rotation, scale);
-                }
-                else
-                {
-                    if (!mResources->rigged.count(model_name))
-                        ER_RNF
-
-                    actors->riggedActors[name] = Actor<RiggedModel>(&mResources->riggedModels[model_name], std::move(opts),
-                                                            position, rotation, scale);
+                        continue;
                 }
             }
         }

@@ -10,8 +10,7 @@
 
 namespace pkr
 {
-std::shared_ptr<pkr::Material> AssimpImporter::loadMaterials(aiMesh *mesh, const aiScene *scene, glm::vec4 &baseColor_,
-                                                       RID id)
+Material* Importer::loadMaterials(aiMesh *mesh, const aiScene *scene, glm::vec4 &baseColor_)
 {
     aiMaterial *material = scene->mMaterials[mesh->mMaterialIndex];
     aiColor4D baseColor(1.0f, 1.0f, 1.0f, 1.0f);
@@ -45,10 +44,10 @@ std::shared_ptr<pkr::Material> AssimpImporter::loadMaterials(aiMesh *mesh, const
     pkr::Texture *normalMap = loadMaterialTextures(scene, material, aiTextureType_NORMALS, pkr::Texture::Type::NORMAL);
     pkr::Texture *heightMap = loadMaterialTextures(scene, material, aiTextureType_HEIGHT, pkr::Texture::Type::HEIGHT);
 
-    return prims_->materials[id] = std::make_shared<pkr::Material>(diffuseMap, specularMap, normalMap, nullptr);
+    return new Material(diffuseMap, specularMap, normalMap, nullptr);
 }
 
-pkr::Texture *AssimpImporter::loadMaterialTextures(const aiScene *scene, aiMaterial *mat, aiTextureType type,
+pkr::Texture *Importer::loadMaterialTextures(const aiScene *scene, aiMaterial *mat, aiTextureType type,
                                              pkr::Texture::Type typeName)
 {
     pkr::Texture *texture = nullptr;
@@ -63,19 +62,19 @@ pkr::Texture *AssimpImporter::loadMaterialTextures(const aiScene *scene, aiMater
     if (path[0] == '*')
     {
         unsigned int textureIndex = std::stoi(&str.C_Str()[1]);
-        texture = &prims_->textures[path];
+        texture = &storage_->textures[path];
         texture->id = textureFromEmbedding(scene, textureIndex);
         texture->type = typeName;
     }
     else
     {
-        if (prims_->textures.contains(path))
+        if (storage_->textures.contains(path))
         {
-            texture = &prims_->textures[path];
+            texture = &storage_->textures[path];
         }
         else
         {
-            texture = &prims_->textures[path];
+            texture = &storage_->textures[path];
             texture->id = textureFromFile(str.C_Str());
             texture->type = typeName;
         }
@@ -85,7 +84,7 @@ pkr::Texture *AssimpImporter::loadMaterialTextures(const aiScene *scene, aiMater
     return texture;
 }
 
-unsigned int AssimpImporter::textureFromEmbedding(const aiScene *scene, unsigned int index)
+unsigned int Importer::textureFromEmbedding(const aiScene *scene, unsigned int index)
 {
     aiTexture *assimpTexture = scene->mTextures[index];
 
@@ -122,7 +121,7 @@ unsigned int AssimpImporter::textureFromEmbedding(const aiScene *scene, unsigned
     return textureID;
 }
 
-unsigned int AssimpImporter::textureFromFile(const std::string &path, bool gamma)
+unsigned int Importer::textureFromFile(const std::string &path, bool gamma)
 {
     unsigned int textureID;
     glGenTextures(1, &textureID);
@@ -174,7 +173,7 @@ unsigned int AssimpImporter::textureFromFile(const std::string &path, bool gamma
     return textureID;
 }
 
-unsigned int AssimpImporter::loadCubeMapFromFile(const std::string &path)
+unsigned int Importer::loadCubeMapFromFile(const std::string &path)
 {
     unsigned int textureID;
     glGenTextures(1, &textureID);
@@ -259,7 +258,7 @@ unsigned int AssimpImporter::loadCubeMapFromFile(const std::string &path)
     return textureID;
 }
 
-std::vector<unsigned char> AssimpImporter::getFacePixels(int faceX, int faceY, int faceWidth, int faceHeight,
+std::vector<unsigned char> Importer::getFacePixels(int faceX, int faceY, int faceWidth, int faceHeight,
                                                    const unsigned char *data, int width, int height, uint8_t channels)
 {
     std::vector<unsigned char> facePixels;

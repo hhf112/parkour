@@ -33,10 +33,10 @@ Renderer::Draw (Actor<RiggedModel> &r)
 
     if (r.ropts.showBoundaries)
         {
-            r.ropts.lineShader->use ();
-            r.ropts.lineShader->setMat4 ("model", r.getWorldTfm ());
-            r.ropts.lineShader->setMat4 ("view", view);
-            r.ropts.lineShader->setMat4 ("projection", projection);
+            r.ropts.hb_shader->use ();
+            r.ropts.hb_shader->setMat4 ("model", r.getWorldTfm ());
+            r.ropts.hb_shader->setMat4 ("view", view);
+            r.ropts.hb_shader->setMat4 ("projection", projection);
 
             auto &colliders = r.getModel ()->rig->posed_vhb;
             glEnable (GL_BLEND);
@@ -45,7 +45,7 @@ Renderer::Draw (Actor<RiggedModel> &r)
             for (auto &c : colliders)
                 {
                     c.updateVertices ();
-                    c.Draw (*r.ropts.lineShader, GL_LINES);
+                    c.Draw (*r.ropts.hb_shader, GL_LINES);
                 }
             glPolygonMode (GL_FRONT_AND_BACK, GL_FILL);
             glDisable (GL_BLEND);

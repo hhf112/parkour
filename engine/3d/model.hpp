@@ -2,9 +2,9 @@
 
 #include <assimp/Importer.hpp>
 
+#include "engine/3d/mesh.hpp"
 #include <engine/basic_types.hpp>
 #include <engine/hitbox.hpp>
-#include "engine/3d/mesh.hpp"
 #include <engine/shader.hpp>
 
 #include <string>
@@ -21,33 +21,35 @@ namespace pkr
 class RiggedModel
 {
   public:
+    const RID rid = 0;
     Hitbox bounds;
     std::vector<Mesh<RiggedVertex>> meshes;
     Rig *rig;
     bool gammaCorrection = false;
 
-    RiggedModel() = default;
+	RiggedModel() = default;
+    RiggedModel(RID id) : rid{id} {}
+    RiggedModel(std::vector<Mesh<RiggedVertex>> meshes, Rig *skeleton_, RID id)
+        : meshes{std::move(meshes)}, rig{skeleton_}, rid{id} {};
 
-    RiggedModel(const std::vector<Mesh<RiggedVertex>> meshes, Rig *skeleton_)
-        : meshes{std::move(meshes)}, rig{skeleton_} {};
-
-	Hitbox getBounds(){
-		return rig->bounds;
-	}
-
+    Hitbox getBounds()
+    {
+        return rig->bounds;
+    }
 };
 
 class StaticModel
 {
   public:
-    std::string name;
+    const RID rid = 0;
     std::vector<Mesh<StaticVertex>> meshes;
     Hitbox bounds;
     std::string directory;
     bool gammaCorrection = false;
 
-    StaticModel() = default;
-    StaticModel(const std::vector<Mesh<StaticVertex>> &meshes) : meshes{std::move(meshes)} {}
+	StaticModel() = default;
+    StaticModel(RID id) : rid{id} {}
+    StaticModel(std::vector<Mesh<StaticVertex>> &meshes, RID id) : meshes{std::move(meshes)}, rid{id} {}
 
     void Draw(Shader &shader, GLenum format = GL_TRIANGLES) const
     {
@@ -82,7 +84,5 @@ class StaticModel
     {
         return directory;
     }
-
-  private:
 };
 } // namespace pkr

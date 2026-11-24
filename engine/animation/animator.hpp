@@ -16,6 +16,7 @@ struct AnimNode
 struct AnimCycle
 {
     AnimNode *root;
+	CID id;
     bool loop = true;
     bool interrupt = true;
 };

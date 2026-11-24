@@ -23,7 +23,7 @@ template <typename model_t> class Actor
                   "Mesh only accepts StaticModel or SkinnedStaticModel types");
 
   public:
-    pkr::Context ropts;
+    pkr::RenderContext ropts;
     glm::vec3 pos{0.0f};
     glm::vec3 scale{1.0f};
     float yaw = 0.0f;
@@ -38,7 +38,7 @@ template <typename model_t> class Actor
     // constructor
 
 	Actor() = default;
-    Actor(model_t *asset, pkr::Context opts, glm::vec3 pos_, glm::vec3 rot_, glm::vec3 scale_,
+    Actor(model_t *asset, pkr::RenderContext opts, glm::vec3 pos_, glm::vec3 rot_, glm::vec3 scale_,
           AnimCycle *dft = nullptr);
 
     glm::mat4 getWorldTfm();

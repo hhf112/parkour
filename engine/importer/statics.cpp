@@ -2,17 +2,17 @@
 #include <assimp/postprocess.h>
 
 #include "assimp/Importer.hpp"
+#include "engine/3d/model.hpp"
 #include "engine/assimp2glm.hpp"
 #include "engine/basic_types.hpp"
 #include "engine/importer/importer.hpp"
-#include "engine/3d/model.hpp"
 #include "engine/shader.hpp"
 
 #include <iostream>
 
 namespace pkr
 {
-StaticModel &AssimpImporter::loadStaticModel(std::string const &path, RID id)
+StaticModel &Importer::loadStaticModel(std::string const &path, RID id)
 {
     curDir = path.substr(0, path.find_last_of('/')) + '/';
     Assimp::Importer importer;
@@ -23,18 +23,17 @@ StaticModel &AssimpImporter::loadStaticModel(std::string const &path, RID id)
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
     {
         std::cout << "ERROR::ASSIMP:: " << importer.GetErrorString() << std::endl;
-        return prims_->statics[id];
+        return storage_->get_static_model(id);
     }
 
-    std::vector<Mesh<pkr::StaticVertex> *> meshes;
-    processStaticNode(scene->mRootNode, scene, glm::mat4(1.0), prims_->statics[id]);
+    processStaticNode(scene->mRootNode, scene, glm::mat4(1.0), storage_->get_static_model(id));
 
     curDir = "";
-    return prims_->statics[id];
+    return storage_->get_static_model(id);
 }
 
-void AssimpImporter::processStaticNode(aiNode *node, const aiScene *scene, const glm::mat4 &parentTransform,
-                                    StaticModel &model)
+void Importer::processStaticNode(aiNode *node, const aiScene *scene, const glm::mat4 &parentTransform,
+                                 StaticModel &model)
 {
     glm::mat4 currentTransform = parentTransform * assimp2glm::mat4(node->mTransformation);
     for (unsigned int i = 0; i < node->mNumMeshes; i++)
@@ -48,8 +47,8 @@ void AssimpImporter::processStaticNode(aiNode *node, const aiScene *scene, const
     }
 }
 
-Mesh<pkr::StaticVertex> AssimpImporter::processStaticMesh(aiMesh *mesh, const aiScene *scene, const glm::mat4 &transform,
-                                                       StaticModel &model)
+Mesh<pkr::StaticVertex> Importer::processStaticMesh(aiMesh *mesh, const aiScene *scene, const glm::mat4 &transform,
+                                                    StaticModel &model)
 {
     std::vector<pkr::StaticVertex> vertices;
     std::vector<unsigned int> indices;
@@ -99,7 +98,7 @@ Mesh<pkr::StaticVertex> AssimpImporter::processStaticMesh(aiMesh *mesh, const ai
     }
 
     glm::vec4 baseColor_;
-    std::shared_ptr<pkr::Material> material = loadMaterials(mesh, scene, baseColor_, model.name);
+    Material *material = loadMaterials(mesh, scene, baseColor_);
     return Mesh(std::move(vertices), std::move(indices), GL_STATIC_DRAW, material, baseColor_);
 }
 } // namespace pkr
